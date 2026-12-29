@@ -1,29 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { AreaField, CheckField, SelectField, TextField } from '@/components/field';
+import { Confirm, Modal, type Question } from '@/components/modal';
+import { Empty, Loading, PageHeader, rows } from '@/components/page';
+import { RowMenu } from '@/components/row-menu';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { api, getAPIErrorMessage } from '@/lib/api';
-import { useToast } from '@/hooks/use-toast';
-import {
-  Reply,
-  Plus,
-  Edit2,
-  Trash2,
-  Send,
-  Clock,
-  Power,
-  PowerOff,
-} from 'lucide-react';
-
-interface EmailService {
-  id: string;
-  name: string;
-  provider: string;
-}
+import { useAction } from '@/hooks/use-action';
+import { api } from '@/lib/api';
+import { useAuthStore } from '@/lib/store';
 
 interface AutoReply {
   id: string;
@@ -39,517 +25,109 @@ interface AutoReply {
   trigger_on_api: boolean;
   include_variables: boolean;
   delay_seconds: number;
-  created_at: string;
-  updated_at: string;
 }
 
+const NONE = '00000000-0000-0000-0000-000000000000';
+const blank: AutoReply = {
+  id: '', email_service_id: '', name: '', subject: '', body: '', from_email: '', from_name: '', reply_to: '',
+  is_active: true, trigger_on_form: true, trigger_on_api: false, include_variables: true, delay_seconds: 0,
+};
+
+const triggers = (a: AutoReply) => [a.trigger_on_form && 'a form is submitted', a.trigger_on_api && 'your code sends an email'].filter(Boolean).join(' or ');
+
 export default function AutoReplyPage() {
-  const { toast } = useToast();
-  const [autoreplies, setAutoreplies] = useState<AutoReply[]>([]);
-  const [emailServices, setEmailServices] = useState<EmailService[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  
-  const [formData, setFormData] = useState({
-    name: '',
-    email_service_id: '',
-    subject: '',
-    body: '',
-    from_email: '',
-    from_name: '',
-    reply_to: '',
-    is_active: true,
-    trigger_on_form: true,
-    trigger_on_api: false,
-    include_variables: true,
-    delay_seconds: 0,
-  });
+  const act = useAction();
+  const [list, setList] = useState<AutoReply[] | null>(null);
+  const [services, setServices] = useState<{ id: string; name: string }[]>([]);
+  const [draft, setDraft] = useState<AutoReply | null>(null);
+  const [question, setQuestion] = useState<Question | null>(null);
 
-  const loadAutoreplies = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await api.get('/autoreplies');
-      setAutoreplies(response.data.autoreplies || []);
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to load auto-replies'),
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [toast]);
-
-  const loadEmailServices = useCallback(async () => {
-    try {
-      const response = await api.get('/email-services');
-      setEmailServices(response.data.services || []);
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to load email services'),
-        variant: 'destructive',
-      });
-    }
-  }, [toast]);
-
+  const load = useCallback(async () => {
+    const ok = await act(async () => {
+      const [a, s] = await Promise.all([api.get('/autoreplies'), api.get('/email-services')]);
+      setList(a.data.autoreplies ?? []);
+      setServices(s.data.services ?? []);
+    }, 'Auto-replies could not be loaded');
+    if (!ok) setList((l) => l ?? []);
+  }, [act]);
   useEffect(() => {
-    loadAutoreplies();
-    loadEmailServices();
-  }, [loadAutoreplies, loadEmailServices]);
+    void load();
+  }, [load]);
 
-  const resetForm = () => {
-    setFormData({
-      name: '',
-      email_service_id: '',
-      subject: '',
-      body: '',
-      from_email: '',
-      from_name: '',
-      reply_to: '',
-      is_active: true,
-      trigger_on_form: true,
-      trigger_on_api: false,
-      include_variables: true,
-      delay_seconds: 0,
-    });
-    setEditingId(null);
-    setShowForm(false);
+  const change = async (request: () => Promise<unknown>, failed: string, done: string) => {
+    const ok = await act(request, failed, done);
+    if (ok) await load();
+    return ok;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    try {
-      if (editingId) {
-        await api.put(`/autoreplies/${editingId}`, formData);
-        toast({
-          title: 'Success',
-          description: 'Auto-reply updated successfully',
-        });
-      } else {
-        await api.post('/autoreplies', formData);
-        toast({
-          title: 'Success',
-          description: 'Auto-reply created successfully',
-        });
-      }
-      resetForm();
-      loadAutoreplies();
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to save auto-reply'),
-        variant: 'destructive',
-      });
-    }
+    if (!draft) return;
+    const { id, ...body } = draft;
+    if (await change(() => (id ? api.put(`/autoreplies/${id}`, body) : api.post('/autoreplies', body)), 'The auto-reply was not saved', 'Auto-reply saved')) setDraft(null);
   };
 
-  const handleEdit = (autoreply: AutoReply) => {
-    setFormData({
-      name: autoreply.name,
-      email_service_id: autoreply.email_service_id || '',
-      subject: autoreply.subject,
-      body: autoreply.body,
-      from_email: autoreply.from_email || '',
-      from_name: autoreply.from_name || '',
-      reply_to: autoreply.reply_to || '',
-      is_active: autoreply.is_active,
-      trigger_on_form: autoreply.trigger_on_form,
-      trigger_on_api: autoreply.trigger_on_api,
-      include_variables: autoreply.include_variables,
-      delay_seconds: autoreply.delay_seconds,
-    });
-    setEditingId(autoreply.id);
-    setShowForm(true);
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!confirm('Delete this auto-reply configuration?')) {
-      return;
-    }
-
-    try {
-      await api.delete(`/autoreplies/${id}`);
-      toast({
-        title: 'Success',
-        description: 'Auto-reply deleted successfully',
-      });
-      loadAutoreplies();
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to delete auto-reply'),
-        variant: 'destructive',
-      });
-    }
-  };
-
-  const handleToggleActive = async (id: string, currentState: boolean) => {
-    try {
-      await api.put(`/autoreplies/${id}`, { is_active: !currentState });
-      toast({
-        title: 'Success',
-        description: `Auto-reply ${!currentState ? 'activated' : 'deactivated'}`,
-      });
-      loadAutoreplies();
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to update auto-reply'),
-        variant: 'destructive',
-      });
-    }
-  };
-
-  const handleTest = async (id: string) => {
-    const email = prompt('Enter test email address:');
-    if (!email) return;
-
-    try {
-      await api.post(`/autoreplies/${id}/test`, {
-        test_email: email,
-      });
-      toast({
-        title: 'Success',
-        description: `Test auto-reply sent to ${email}`,
-      });
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to send test email'),
-        variant: 'destructive',
-      });
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
+  const testTo = useAuthStore((state) => state.user?.email) ?? '';
+  const set = (patch: Partial<AutoReply>) => setDraft((d) => (d ? { ...d, ...patch } : d));
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Auto-Reply</h1>
-          <p className="text-muted-foreground mt-2">
-            Automatically send replies when emails are sent
-          </p>
-        </div>
-        <Button onClick={() => setShowForm(!showForm)}>
-          <Plus className="h-4 w-4 mr-2" />
-          {showForm ? 'Cancel' : 'Create Auto-Reply'}
-        </Button>
-      </div>
-
-      {/* Create/Edit Form */}
-      {showForm && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{editingId ? 'Edit' : 'Create'} Auto-Reply</CardTitle>
-            <CardDescription>
-              Configure automatic email responses for form submissions or API calls
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="md:col-span-2">
-                  <Label htmlFor="name">Configuration Name *</Label>
-                  <Input
-                    id="name"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g., Contact Form Auto-Reply"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="email_service">Email Service</Label>
-                  <select
-                    id="email_service"
-                    className="w-full p-2 border rounded-md"
-                    value={formData.email_service_id}
-                    onChange={(e) => setFormData({ ...formData, email_service_id: e.target.value })}
-                  >
-                    <option value="">Use Default Service</option>
-                    {emailServices.map((service) => (
-                      <option key={service.id} value={service.id}>
-                        {service.name} ({service.provider})
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Leave empty to use your default email service
-                  </p>
-                </div>
-
-                <div>
-                  <Label htmlFor="delay_seconds">Delay (seconds)</Label>
-                  <Input
-                    id="delay_seconds"
-                    type="number"
-                    min="0"
-                    value={formData.delay_seconds}
-                    onChange={(e) => setFormData({ ...formData, delay_seconds: parseInt(e.target.value) || 0 })}
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    0 = Send immediately
-                  </p>
-                </div>
-
-                <div className="md:col-span-2">
-                  <Label htmlFor="subject">Email Subject *</Label>
-                  <Input
-                    id="subject"
-                    value={formData.subject}
-                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    placeholder="Thank you for contacting us!"
-                    required
-                  />
-                </div>
-
-                <div className="md:col-span-2">
-                  <Label htmlFor="body">Email Body *</Label>
-                  <textarea
-                    id="body"
-                    className="w-full p-2 border rounded-md min-h-[200px]"
-                    value={formData.body}
-                    onChange={(e) => setFormData({ ...formData, body: e.target.value })}
-                    placeholder="Hi {{name}},&#10;&#10;Thank you for your message. We'll get back to you soon!&#10;&#10;Best regards,&#10;The Team"
-                    required
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Use {'{{variable}}'} syntax to insert dynamic values (e.g., {'{{name}}'}, {'{{email}}'})
-                  </p>
-                </div>
-
-                <div>
-                  <Label htmlFor="from_email">From Email</Label>
-                  <Input
-                    id="from_email"
-                    type="email"
-                    value={formData.from_email}
-                    onChange={(e) => setFormData({ ...formData, from_email: e.target.value })}
-                    placeholder="Optional - uses service default"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="from_name">From Name</Label>
-                  <Input
-                    id="from_name"
-                    value={formData.from_name}
-                    onChange={(e) => setFormData({ ...formData, from_name: e.target.value })}
-                    placeholder="Optional - uses service default"
-                  />
-                </div>
-
-                <div className="md:col-span-2">
-                  <Label htmlFor="reply_to">Reply-To Email</Label>
-                  <Input
-                    id="reply_to"
-                    type="email"
-                    value={formData.reply_to}
-                    onChange={(e) => setFormData({ ...formData, reply_to: e.target.value })}
-                    placeholder="Optional"
-                  />
-                </div>
+    <>
+      <PageHeader title="Auto-replies" description="An email that goes out by itself, such as “Thanks, we got your message”. Blocked addresses don't get one.">
+        <Button onClick={() => setDraft(blank)}><Plus aria-hidden />New auto-reply</Button>
+      </PageHeader>
+      {!list ? <Loading label="Loading auto-replies" /> : list.length === 0 ? <Empty title="No auto-replies yet">Create one to answer people as soon as they fill in a form.</Empty> : (
+        <ul className={rows}>
+          {list.map((a) => (
+            <li key={a.id} className="flex items-center gap-4 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{a.name}{!a.is_active && <span className="ml-2 font-normal text-muted-foreground">Turned off</span>}</p>
+                <p className="text-[15px] text-muted-foreground">{triggers(a) ? `Sent ${a.delay_seconds > 0 ? `${a.delay_seconds} seconds after` : 'when'} ${triggers(a)}` : 'Never sent, because nothing starts it'}</p>
               </div>
-
-              <div className="space-y-3 border-t pt-4">
-                <h3 className="font-medium">Trigger Settings</h3>
-                
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="trigger_on_form"
-                    checked={formData.trigger_on_form}
-                    onChange={(e) => setFormData({ ...formData, trigger_on_form: e.target.checked })}
-                    className="h-4 w-4"
-                  />
-                  <Label htmlFor="trigger_on_form" className="cursor-pointer">
-                    Trigger on form submissions (/send-form endpoint)
-                  </Label>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="trigger_on_api"
-                    checked={formData.trigger_on_api}
-                    onChange={(e) => setFormData({ ...formData, trigger_on_api: e.target.checked })}
-                    className="h-4 w-4"
-                  />
-                  <Label htmlFor="trigger_on_api" className="cursor-pointer">
-                    Trigger on API calls (/send-email endpoint)
-                  </Label>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="include_variables"
-                    checked={formData.include_variables}
-                    onChange={(e) => setFormData({ ...formData, include_variables: e.target.checked })}
-                    className="h-4 w-4"
-                  />
-                  <Label htmlFor="include_variables" className="cursor-pointer">
-                    Replace {'{{variables}}'} with actual values
-                  </Label>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="is_active"
-                    checked={formData.is_active}
-                    onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                    className="h-4 w-4"
-                  />
-                  <Label htmlFor="is_active" className="cursor-pointer font-medium">
-                    Active
-                  </Label>
-                </div>
-              </div>
-
-              <div className="flex gap-2 pt-4">
-                <Button type="submit">
-                  {editingId ? 'Update' : 'Create'} Auto-Reply
-                </Button>
-                <Button type="button" variant="outline" onClick={resetForm}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+              <Button variant="outline" size="sm" onClick={() => setDraft({ ...a, email_service_id: a.email_service_id === NONE ? '' : a.email_service_id })}>Edit</Button>
+              <RowMenu label={`More for ${a.name}`} items={[
+                { name: 'Send me a test', run: () => void act(() => api.post(`/autoreplies/${a.id}/test`, { test_email: testTo }), 'The test was not sent', `Test sent to ${testTo}`) },
+                { name: a.is_active ? 'Turn off' : 'Turn on', run: () => void change(() => api.put(`/autoreplies/${a.id}`, { is_active: !a.is_active }), 'The auto-reply was not changed', a.is_active ? 'Auto-reply turned off' : 'Auto-reply turned on') },
+                { name: 'Delete', danger: true, run: () => setQuestion({
+                  title: `Delete ${a.name}?`, description: 'People will stop getting this reply.', action: 'Delete auto-reply',
+                  run: () => change(() => api.delete(`/autoreplies/${a.id}`), 'The auto-reply was not deleted', 'Auto-reply deleted'),
+                }) },
+              ]} />
+            </li>
+          ))}
+        </ul>
       )}
-
-      {/* Auto-Replies List */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Configured Auto-Replies ({autoreplies.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {autoreplies.length === 0 ? (
-            <div className="text-center py-12">
-              <Reply className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-2">
-                No auto-replies configured
-              </h3>
-              <p className="text-muted-foreground mb-4">
-                Create an auto-reply to automatically respond to emails
-              </p>
-              <Button onClick={() => setShowForm(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Create First Auto-Reply
-              </Button>
+      {draft && (
+        <Modal title={draft.id ? 'Edit auto-reply' : 'New auto-reply'} onClose={() => setDraft(null)}>
+          <form onSubmit={save} className="space-y-4">
+            <TextField label="Name" required placeholder="Contact form reply" hint="Only you see this." value={draft.name} onChange={(e) => set({ name: e.target.value })} />
+            <fieldset className="space-y-2">
+              <legend className="mb-1.5 text-sm font-medium">Send it when</legend>
+              <CheckField label="Someone submits a form" checked={draft.trigger_on_form} onChange={(e) => set({ trigger_on_form: e.target.checked })} />
+              <CheckField label="Your code sends an email" checked={draft.trigger_on_api} onChange={(e) => set({ trigger_on_api: e.target.checked })} />
+            </fieldset>
+            <TextField label="Subject" required placeholder="We got your message" value={draft.subject} onChange={(e) => set({ subject: e.target.value })} />
+            <AreaField label="Message" required placeholder={'Hi {{name}},\n\nThanks for writing. We usually reply within a day.'} hint="Write {{name}} to use the name field of the form. Any other field works too." value={draft.body} onChange={(e) => set({ body: e.target.value })} inputClassName="h-40" />
+            <details>
+              <summary className="w-fit rounded text-[15px] font-medium">More options</summary>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <SelectField label="Send through" value={draft.email_service_id} onChange={(e) => set({ email_service_id: e.target.value })}>
+                  <option value="">Main provider</option>
+                  {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </SelectField>
+                <TextField label="Wait (seconds)" type="number" min={0} value={draft.delay_seconds} onChange={(e) => set({ delay_seconds: Number(e.target.value) || 0 })} />
+                <TextField label="Sender address" type="email" placeholder="The provider's" value={draft.from_email} onChange={(e) => set({ from_email: e.target.value })} />
+                <TextField label="Sender name" placeholder="The provider's" value={draft.from_name} onChange={(e) => set({ from_name: e.target.value })} />
+                <TextField label="Replies go to" type="email" value={draft.reply_to} onChange={(e) => set({ reply_to: e.target.value })} />
+              </div>
+            </details>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
+              <Button type="submit">Save</Button>
             </div>
-          ) : (
-            <div className="space-y-4">
-              {autoreplies.map((autoreply) => (
-                <div
-                  key={autoreply.id}
-                  className="border rounded-lg p-4 hover:bg-accent/20"
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-lg font-medium">{autoreply.name}</h3>
-                        <Badge variant={autoreply.is_active ? 'default' : 'outline'}>
-                          {autoreply.is_active ? (
-                            <span className="flex items-center gap-1">
-                              <Power className="h-3 w-3" /> Active
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1">
-                              <PowerOff className="h-3 w-3" /> Inactive
-                            </span>
-                          )}
-                        </Badge>
-                        {autoreply.delay_seconds > 0 && (
-                          <Badge variant="outline" className="text-blue-600">
-                            <Clock className="h-3 w-3 mr-1" />
-                            {autoreply.delay_seconds}s delay
-                          </Badge>
-                        )}
-                      </div>
-                      
-                      <p className="text-sm text-muted-foreground mb-2">
-                        <strong>Subject:</strong> {autoreply.subject}
-                      </p>
-                      
-                      <div className="text-sm text-muted-foreground mb-3">
-                        <strong>Triggers:</strong>
-                        <span className="ml-2">
-                          {autoreply.trigger_on_form && 'Forms '}
-                          {autoreply.trigger_on_api && 'API'}
-                        </span>
-                      </div>
-                      
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {autoreply.body}
-                      </p>
-                    </div>
-                    
-                    <div className="flex gap-2 ml-4">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleToggleActive(autoreply.id, autoreply.is_active)}
-                        title={autoreply.is_active ? 'Deactivate' : 'Activate'}
-                      >
-                        {autoreply.is_active ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleTest(autoreply.id)}
-                        title="Send Test"
-                      >
-                        <Send className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleEdit(autoreply)}
-                      >
-                        <Edit2 className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDelete(autoreply.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>When replies are sent</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm leading-relaxed text-muted-foreground">
-          <p>For forms, the reply goes to the address the visitor entered in the email field.</p>
-          <p>For API sends, it goes to the recipient of the email.</p>
-          <p>Use {'{{name}}'} or any other field name to personalize it. Addresses on the suppression list get no reply.</p>
-        </CardContent>
-      </Card>
-    </div>
+          </form>
+        </Modal>
+      )}
+      <Confirm question={question} onClose={() => setQuestion(null)} />
+    </>
   );
 }

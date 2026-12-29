@@ -1,14 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { Plus } from 'lucide-react';
+import { CheckField, SelectField, TextField } from '@/components/field';
+import { Confirm, Modal, type Question } from '@/components/modal';
+import { Empty, Loading, PageHeader, rows } from '@/components/page';
+import { RowMenu } from '@/components/row-menu';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { useToast } from '@/hooks/use-toast';
-import { api, apiBaseURL, formAPI, getAPIErrorMessage, templateAPI } from '@/lib/api';
+import { useAction } from '@/hooks/use-action';
+import { useCopy } from '@/hooks/use-copy';
+import { api, apiBaseURL, formAPI, templateAPI } from '@/lib/api';
 import { useProjectStore } from '@/lib/store';
 
 interface Form {
@@ -36,32 +37,25 @@ const snippet = (form: Form) => `<form action="${apiBaseURL}/f/${form.form_key}"
   <button>Send</button>
 </form>`;
 
-const select = 'mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
-
 export default function FormsPage() {
-  const { toast } = useToast();
-  const { currentProject } = useProjectStore();
-  const [forms, setForms] = useState<Form[]>([]);
+  const act = useAction();
+  const copy = useCopy();
+  const currentProject = useProjectStore((state) => state.currentProject);
+  const [forms, setForms] = useState<Form[] | null>(null);
   const [templates, setTemplates] = useState<{ id: string; name: string }[]>([]);
   const [captchas, setCaptchas] = useState<{ id: string; provider: string; site_key: string }[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const fail = useCallback((error: unknown, message: string) =>
-    toast({ title: 'Error', description: getAPIErrorMessage(error, message), variant: 'destructive' }), [toast]);
+  const [question, setQuestion] = useState<Question | null>(null);
 
   const load = useCallback(async () => {
-    try {
+    const ok = await act(async () => {
       const [f, t, c] = await Promise.all([formAPI.list(), templateAPI.list({ limit: 200 }), api.get('/captcha')]);
       setForms(f.data.forms ?? []);
       setTemplates(t.data.data ?? []);
       setCaptchas(c.data.captcha_configs ?? []);
-    } catch (error) {
-      fail(error, 'Forms could not be loaded');
-    } finally {
-      setLoading(false);
-    }
-  }, [fail]);
+    }, 'Forms could not be loaded');
+    if (!ok) setForms((f) => f ?? []);
+  }, [act]);
 
   useEffect(() => {
     void load();
@@ -70,7 +64,7 @@ export default function FormsPage() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft) return;
-    const existing = forms.find((f) => f.id === draft.id);
+    const existing = forms?.find((f) => f.id === draft.id);
     const body = {
       name: draft.name,
       to_email: draft.to_email,
@@ -82,112 +76,90 @@ export default function FormsPage() {
       collect_contacts: draft.collect_contacts,
       is_active: draft.is_active,
     };
-    try {
-      await (existing ? formAPI.update(existing.id, body) : formAPI.create(body));
-      setDraft(null);
-      await load();
-    } catch (error) {
-      fail(error, 'The form could not be saved');
-    }
+    if (!(await act(() => (existing ? formAPI.update(existing.id, body) : formAPI.create(body)), 'The form was not saved', 'Form saved'))) return;
+    setDraft(null);
+    await load();
   };
 
-  const remove = async (form: Form) => {
-    if (!confirm(`Delete "${form.name}"? Your website's form will stop working.`)) return;
-    try {
-      await formAPI.delete(form.id);
-      await load();
-    } catch (error) {
-      fail(error, 'The form could not be deleted');
-    }
-  };
+  const remove = (form: Form) => setQuestion({
+    title: `Delete ${form.name}?`,
+    description: 'The form on your website will stop working straight away.',
+    action: 'Delete form',
+    run: async () => {
+      if (await act(() => formAPI.delete(form.id), `${form.name} was not deleted`, `${form.name} was deleted`)) await load();
+    },
+  });
 
-  const copy = async (form: Form) => {
-    await navigator.clipboard.writeText(snippet(form));
-    toast({ title: 'HTML copied' });
-  };
+  const edit = (form: Form) => setDraft({
+    id: form.id, name: form.name, to_email: form.to_email, template_id: form.template_id ?? '', captcha_config_id: form.captcha_config_id ?? '',
+    domains: (form.allowed_domains ?? []).join(', '), collect_contacts: form.collect_contacts, is_active: form.is_active,
+  });
 
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Forms</h1>
-          <p className="mt-1 text-muted-foreground">Get an email when someone fills in a form on your website. No server needed.</p>
-        </div>
-        {!draft && <Button onClick={() => setDraft(blank)}><Plus className="mr-2 h-4 w-4" />New form</Button>}
-      </div>
+    <>
+      <PageHeader title="Forms" description="Get an email when someone fills in a form on your website. Your site needs no server code.">
+        <Button onClick={() => setDraft(blank)}><Plus aria-hidden />New form</Button>
+      </PageHeader>
+
+      {!forms ? <Loading label="Loading forms" /> : forms.length === 0 ? (
+        <Empty title="No forms yet">
+          <p>Create one, then paste its HTML into your website.</p>
+          <Button onClick={() => setDraft(blank)}>New form</Button>
+        </Empty>
+      ) : (
+        <ul className={rows}>
+          {forms.map((form) => (
+            <li key={form.id} className="p-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                <div className="min-w-0 flex-1 basis-56">
+                  <p className="truncate font-semibold">{form.name}{!form.is_active && <span className="ml-2 font-normal text-muted-foreground">Not accepting submissions</span>}</p>
+                  <p className="break-words text-[15px] text-muted-foreground">
+                    {form.submission_count.toLocaleString()} {form.submission_count === 1 ? 'submission' : 'submissions'} from {form.allowed_domains?.length ? form.allowed_domains.join(', ') : 'any website'}, sent to {form.to_email}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button variant="outline" size="sm" onClick={() => copy(snippet(form), 'HTML')}>Copy HTML</Button>
+                  <Button variant="outline" size="sm" onClick={() => edit(form)}>Edit</Button>
+                  <RowMenu label={`More for ${form.name}`} items={[{ name: 'Delete', danger: true, run: () => remove(form) }]} />
+                </div>
+              </div>
+              <details className="mt-2">
+                <summary className="w-fit rounded text-[15px] text-muted-foreground hover:text-foreground">Show HTML</summary>
+                <pre className="mt-2 overflow-x-auto rounded-lg bg-muted p-4 text-sm">{snippet(form)}</pre>
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {draft && (
-        <Card>
-          <CardHeader><CardTitle>{draft.id ? 'Edit form' : 'New form'}</CardTitle></CardHeader>
-          <CardContent>
-            <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="name">Name</Label>
-                <Input id="name" required maxLength={255} value={draft.name} onChange={(e) => set({ name: e.target.value })} placeholder="Contact page" />
-              </div>
-              <div>
-                <Label htmlFor="to">Send submissions to</Label>
-                <Input id="to" type="email" required value={draft.to_email} onChange={(e) => set({ to_email: e.target.value })} placeholder="you@company.com" />
-              </div>
-              <div className="sm:col-span-2">
-                <Label htmlFor="domains">Allowed websites</Label>
-                <Input id="domains" value={draft.domains} onChange={(e) => set({ domains: e.target.value })} placeholder="example.com, shop.example.org" />
-                <p className="mt-1 text-xs text-muted-foreground">Subdomains are included. If this is empty, any website can submit the form.</p>
-              </div>
-              <div>
-                <Label htmlFor="template">Email layout</Label>
-                <select id="template" className={select} value={draft.template_id} onChange={(e) => set({ template_id: e.target.value })}>
-                  <option value="">Simple list of answers</option>
-                  {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
-              </div>
-              <div>
-                <Label htmlFor="captcha">CAPTCHA</Label>
-                <select id="captcha" className={select} value={draft.captcha_config_id} onChange={(e) => set({ captcha_config_id: e.target.value })}>
-                  <option value="">None</option>
-                  {captchas.map((c) => <option key={c.id} value={c.id}>{c.provider === 'hcaptcha' ? 'hCaptcha' : 'reCAPTCHA'} ({c.site_key.slice(0, 8)}…)</option>)}
-                </select>
-              </div>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.collect_contacts} onChange={(e) => set({ collect_contacts: e.target.checked })} />Save people as contacts</label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.is_active} onChange={(e) => set({ is_active: e.target.checked })} />Accept submissions</label>
-              <div className="flex gap-2 sm:col-span-2">
-                <Button type="submit">Save</Button>
-                <Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
-
-      {!loading && forms.length === 0 && !draft && (
-        <Card><CardContent className="py-12 text-center text-muted-foreground">Create a form, then paste its HTML into your website.</CardContent></Card>
-      )}
-
-      {forms.map((form) => (
-        <Card key={form.id}>
-          <CardContent className="space-y-4 pt-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
-                <h2 className="flex items-center gap-3 text-lg font-semibold">{form.name}{!form.is_active && <Badge variant="outline">Off</Badge>}</h2>
-                <p className="break-words text-sm text-muted-foreground">
-                  To {form.to_email} from {form.allowed_domains?.length ? form.allowed_domains.join(', ') : 'any website'}. {form.submission_count} {form.submission_count === 1 ? 'submission' : 'submissions'}.
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => copy(form)}><Copy className="mr-2 h-4 w-4" />Copy HTML</Button>
-                <Button variant="outline" size="sm" aria-label={`Edit ${form.name}`} onClick={() => setDraft({
-                  id: form.id, name: form.name, to_email: form.to_email, template_id: form.template_id ?? '', captcha_config_id: form.captcha_config_id ?? '',
-                  domains: (form.allowed_domains ?? []).join(', '), collect_contacts: form.collect_contacts, is_active: form.is_active,
-                })}><Pencil className="h-4 w-4" /></Button>
-                <Button variant="outline" size="sm" aria-label={`Delete ${form.name}`} onClick={() => remove(form)}><Trash2 className="h-4 w-4" /></Button>
-              </div>
+        <Modal title={draft.id ? 'Edit form' : 'New form'} onClose={() => setDraft(null)}>
+          <form onSubmit={save} className="space-y-4">
+            <TextField label="Name" required maxLength={255} placeholder="Contact page" value={draft.name} onChange={(e) => set({ name: e.target.value })} />
+            <TextField label="Send submissions to" type="email" required placeholder="you@company.com" value={draft.to_email} onChange={(e) => set({ to_email: e.target.value })} />
+            <TextField label="Allowed websites" placeholder="example.com, shop.example.org" hint="Subdomains are included. Leave empty to accept any website." value={draft.domains} onChange={(e) => set({ domains: e.target.value })} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField label="Email layout" value={draft.template_id} onChange={(e) => set({ template_id: e.target.value })}>
+                <option value="">Simple list of answers</option>
+                {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </SelectField>
+              <SelectField label="CAPTCHA" value={draft.captcha_config_id} onChange={(e) => set({ captcha_config_id: e.target.value })}>
+                <option value="">None</option>
+                {captchas.map((c) => <option key={c.id} value={c.id}>{c.provider === 'hcaptcha' ? 'hCaptcha' : 'reCAPTCHA'} ({c.site_key.slice(0, 8)}…)</option>)}
+              </SelectField>
             </div>
-            <pre className="overflow-x-auto rounded-lg bg-background p-4 text-xs leading-relaxed">{snippet(form)}</pre>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
+            <CheckField label="Save people as contacts" checked={draft.collect_contacts} onChange={(e) => set({ collect_contacts: e.target.checked })} />
+            <CheckField label="Accept submissions" checked={draft.is_active} onChange={(e) => set({ is_active: e.target.checked })} />
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
+              <Button type="submit">Save</Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+      <Confirm question={question} onClose={() => setQuestion(null)} />
+    </>
   );
 }

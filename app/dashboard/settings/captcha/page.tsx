@@ -1,372 +1,96 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { SelectField, TextField } from '@/components/field';
+import { Confirm, Modal, type Question } from '@/components/modal';
+import { Empty, Loading, PageHeader, rows } from '@/components/page';
+import { RowMenu } from '@/components/row-menu';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { api, getAPIErrorMessage } from '@/lib/api';
-import { useToast } from '@/hooks/use-toast';
-import {
-  Shield,
-  Plus,
-  Trash2,
-  CheckCircle2,
-  XCircle,
-} from 'lucide-react';
+import { useAction } from '@/hooks/use-action';
+import { api } from '@/lib/api';
 
-interface CaptchaConfig {
+interface Captcha {
   id: string;
   provider: 'recaptcha_v2' | 'hcaptcha';
   site_key: string;
-  domains: string[];
+  domains: string[] | null;
   is_active: boolean;
-  created_at: string;
-  updated_at: string;
 }
 
-type CaptchaProvider = CaptchaConfig['provider'];
+const names = { recaptcha_v2: 'Google reCAPTCHA v2', hcaptcha: 'hCaptcha' };
+const blank = { provider: 'hcaptcha', site_key: '', secret_key: '', domains: '' };
 
-export default function CaptchaSettingsPage() {
-  const { toast } = useToast();
-  const [configs, setConfigs] = useState<CaptchaConfig[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState({
-    provider: 'recaptcha_v2' as 'recaptcha_v2' | 'hcaptcha',
-    site_key: '',
-    secret_key: '',
-    domains: '',
-    is_active: true,
+export default function CaptchaPage() {
+  const act = useAction();
+  const [list, setList] = useState<Captcha[] | null>(null);
+  const [draft, setDraft] = useState<typeof blank | null>(null);
+  const [question, setQuestion] = useState<Question | null>(null);
+
+  const load = useCallback(async () => {
+    const ok = await act(async () => setList((await api.get('/captcha')).data.captcha_configs ?? []), 'CAPTCHA settings could not be loaded');
+    if (!ok) setList((l) => l ?? []);
+  }, [act]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draft) return;
+    const body = { ...draft, domains: draft.domains.split(/[\s,]+/).filter(Boolean), is_active: true };
+    if (!(await act(() => api.post('/captcha', body), 'The CAPTCHA was not added', 'CAPTCHA added'))) return;
+    setDraft(null);
+    await load();
+  };
+
+  const toggle = async (c: Captcha) => {
+    if (await act(() => api.put(`/captcha/${c.id}`, { is_active: !c.is_active }), 'The CAPTCHA was not changed', c.is_active ? 'CAPTCHA turned off' : 'CAPTCHA turned on')) await load();
+  };
+  const remove = (c: Captcha) => setQuestion({
+    title: `Delete this ${names[c.provider]}?`,
+    description: 'Choose another CAPTCHA, or none, in each form that uses it.',
+    action: 'Delete CAPTCHA',
+    run: async () => {
+      if (await act(() => api.delete(`/captcha/${c.id}`), 'The CAPTCHA was not deleted', 'CAPTCHA deleted')) await load();
+    },
   });
 
-  const loadConfigs = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await api.get('/captcha');
-      setConfigs(response.data.captcha_configs || []);
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to load CAPTCHA configurations'),
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [toast]);
-
-  useEffect(() => {
-    loadConfigs();
-  }, [loadConfigs]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const payload = {
-        provider: formData.provider,
-        site_key: formData.site_key,
-        secret_key: formData.secret_key,
-        domains: formData.domains ? formData.domains.split(',').map(d => d.trim()) : [],
-        is_active: formData.is_active,
-      };
-
-      await api.post('/captcha', payload);
-      
-      toast({
-        title: 'Success',
-        description: 'CAPTCHA configuration created successfully',
-      });
-
-      setShowForm(false);
-      setFormData({
-        provider: 'recaptcha_v2',
-        site_key: '',
-        secret_key: '',
-        domains: '',
-        is_active: true,
-      });
-      loadConfigs();
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to create CAPTCHA configuration'),
-        variant: 'destructive',
-      });
-    }
-  };
-
-  const deleteConfig = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this CAPTCHA configuration?')) {
-      return;
-    }
-
-    try {
-      await api.delete(`/captcha/${id}`);
-      toast({
-        title: 'Success',
-        description: 'CAPTCHA configuration deleted successfully',
-      });
-      loadConfigs();
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to delete CAPTCHA configuration'),
-        variant: 'destructive',
-      });
-    }
-  };
-
-  const toggleActive = async (config: CaptchaConfig) => {
-    try {
-      await api.put(`/captcha/${config.id}`, {
-        is_active: !config.is_active,
-      });
-      toast({
-        title: 'Success',
-        description: `CAPTCHA configuration ${!config.is_active ? 'activated' : 'deactivated'}`,
-      });
-      loadConfigs();
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to update CAPTCHA configuration'),
-        variant: 'destructive',
-      });
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">CAPTCHA Settings</h1>
-          <p className="text-muted-foreground mt-2">
-            Configure spam protection for your email forms
-          </p>
-        </div>
-        <Button onClick={() => setShowForm(!showForm)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add CAPTCHA
-        </Button>
-      </div>
-
-      {showForm && (
-        <Card>
-          <CardHeader>
-            <CardTitle>New CAPTCHA Configuration</CardTitle>
-            <CardDescription>
-              Add a new CAPTCHA provider to protect your forms from spam
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <Label htmlFor="provider">Provider</Label>
-                <select
-                  id="provider"
-                  className="w-full mt-1 p-2 border rounded-md"
-                  value={formData.provider}
-                  onChange={(e) =>
-                    setFormData({ ...formData, provider: e.target.value as CaptchaProvider })
-                  }
-                >
-                  <option value="recaptcha_v2">Google reCAPTCHA v2</option>
-                  <option value="hcaptcha">hCaptcha</option>
-                </select>
+    <>
+      <PageHeader title="CAPTCHA" description="Stops bots from submitting your forms. Add your keys here, pick the CAPTCHA in a form's settings, then put the provider's widget inside that form on your website.">
+        <Button onClick={() => setDraft(blank)}><Plus aria-hidden />Add CAPTCHA</Button>
+      </PageHeader>
+      {!list ? <Loading label="Loading CAPTCHA settings" /> : list.length === 0 ? <Empty title="No CAPTCHA yet">Forms already ignore simple bots with a hidden field. Add a CAPTCHA if spam still gets through.</Empty> : (
+        <ul className={rows}>
+          {list.map((c) => (
+            <li key={c.id} className="flex items-center gap-4 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{names[c.provider]}{!c.is_active && <span className="ml-2 font-normal text-muted-foreground">Turned off</span>}</p>
+                <p className="truncate text-[15px] text-muted-foreground">Site key {c.site_key}{c.domains?.length ? `, only on ${c.domains.join(', ')}` : ''}</p>
               </div>
-
-              <div>
-                <Label htmlFor="site_key">Site Key</Label>
-                <Input
-                  id="site_key"
-                  value={formData.site_key}
-                  onChange={(e) =>
-                    setFormData({ ...formData, site_key: e.target.value })
-                  }
-                  placeholder="Enter your site key"
-                  required
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="secret_key">Secret Key</Label>
-                <Input
-                  id="secret_key"
-                  type="password"
-                  value={formData.secret_key}
-                  onChange={(e) =>
-                    setFormData({ ...formData, secret_key: e.target.value })
-                  }
-                  placeholder="Enter your secret key"
-                  required
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="domains">Allowed Domains (comma-separated)</Label>
-                <Input
-                  id="domains"
-                  value={formData.domains}
-                  onChange={(e) =>
-                    setFormData({ ...formData, domains: e.target.value })
-                  }
-                  placeholder="example.com, app.example.com"
-                />
-                <p className="text-sm text-muted-foreground mt-1">
-                  Optional: Restrict CAPTCHA usage to specific domains
-                </p>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="is_active"
-                  checked={formData.is_active}
-                  onChange={(e) =>
-                    setFormData({ ...formData, is_active: e.target.checked })
-                  }
-                />
-                <Label htmlFor="is_active">Active</Label>
-              </div>
-
-              <div className="flex gap-2">
-                <Button type="submit">Create Configuration</Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowForm(false)}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+              <RowMenu label={`More for ${names[c.provider]}`} items={[{ name: c.is_active ? 'Turn off' : 'Turn on', run: () => void toggle(c) }, { name: 'Delete', danger: true, run: () => remove(c) }]} />
+            </li>
+          ))}
+        </ul>
       )}
-
-      <div className="grid gap-4">
-        {configs.length === 0 ? (
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <Shield className="h-16 w-16 text-gray-400 mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-2">
-                No CAPTCHA configurations
-              </h3>
-              <p className="text-muted-foreground text-center mb-4">
-                Add a CAPTCHA provider to protect your forms from spam and abuse
-              </p>
-              <Button onClick={() => setShowForm(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Your First CAPTCHA
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          configs.map((config) => (
-            <Card key={config.id}>
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <Shield className="h-8 w-8 text-blue-600" />
-                    <div>
-                      <CardTitle className="flex items-center gap-2">
-                        {config.provider === 'recaptcha_v2'
-                          ? 'Google reCAPTCHA v2'
-                          : 'hCaptcha'}
-                        {config.is_active ? (
-                          <Badge className="bg-green-100 text-green-800">
-                            <CheckCircle2 className="h-3 w-3 mr-1" />
-                            Active
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="text-muted-foreground">
-                            <XCircle className="h-3 w-3 mr-1" />
-                            Inactive
-                          </Badge>
-                        )}
-                      </CardTitle>
-                      <CardDescription>
-                        Created {new Date(config.created_at).toLocaleDateString()}
-                      </CardDescription>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => toggleActive(config)}
-                    >
-                      {config.is_active ? 'Deactivate' : 'Activate'}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => deleteConfig(config.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <div>
-                    <Label className="text-sm text-muted-foreground">Site Key</Label>
-                    <code className="block mt-1 p-2 bg-background rounded text-sm break-all">
-                      {config.site_key}
-                    </code>
-                  </div>
-
-                  {config.domains && config.domains.length > 0 && (
-                    <div>
-                      <Label className="text-sm text-muted-foreground">Allowed Domains</Label>
-                      <div className="flex flex-wrap gap-2 mt-1">
-                        {config.domains.map((domain, idx) => (
-                          <Badge key={idx} variant="outline">
-                            {domain}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="pt-3 border-t">
-                    <p className="text-sm text-muted-foreground">
-                      <strong>Config ID:</strong>{' '}
-                      <code className="bg-background px-2 py-1 rounded text-xs">
-                        {config.id}
-                      </code>
-                    </p>
-                    <p className="text-sm text-muted-foreground mt-2">
-                      Use this ID when sending emails with CAPTCHA validation
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))
-        )}
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Use a CAPTCHA</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm leading-relaxed text-muted-foreground">
-          <p>Add your keys here, then choose this CAPTCHA when you edit a form under Forms.</p>
-          <p>Add the provider&apos;s widget to your page inside the form. Submissions without a valid CAPTCHA are refused.</p>
-        </CardContent>
-      </Card>
-    </div>
+      {draft && (
+        <Modal title="Add a CAPTCHA" description="Create the keys in your hCaptcha or Google reCAPTCHA account first." onClose={() => setDraft(null)}>
+          <form onSubmit={add} className="space-y-4">
+            <SelectField label="Service" value={draft.provider} onChange={(e) => setDraft({ ...draft, provider: e.target.value })}>
+              {Object.entries(names).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </SelectField>
+            <TextField label="Site key" required value={draft.site_key} onChange={(e) => setDraft({ ...draft, site_key: e.target.value })} />
+            <TextField label="Secret key" type="password" autoComplete="off" required value={draft.secret_key} onChange={(e) => setDraft({ ...draft, secret_key: e.target.value })} />
+            <TextField label="Only on these websites (optional)" placeholder="example.com, app.example.com" value={draft.domains} onChange={(e) => setDraft({ ...draft, domains: e.target.value })} />
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
+              <Button type="submit">Add CAPTCHA</Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+      <Confirm question={question} onClose={() => setQuestion(null)} />
+    </>
   );
 }

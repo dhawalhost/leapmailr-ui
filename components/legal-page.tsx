@@ -9,7 +9,7 @@ export type Section = { title: string; body: (string | string[])[] };
 export function LegalPage({ title, updated, intro, sections }: { title: string; updated: string; intro: string; sections: Section[] }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border/70">
+      <header className="border-b border-border">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-5">
           <Link href="/" aria-label="LeapMailr home">
             <Image src="/assets/leapmailr.svg" alt="LeapMailr" width={120} height={32} className="h-4 w-auto" />
@@ -21,7 +21,7 @@ export function LegalPage({ title, updated, intro, sections }: { title: string; 
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-6 py-16">
-        <h1 className="text-4xl font-bold tracking-tight">{title}</h1>
+        <h1 className="text-3xl font-semibold">{title}</h1>
         <p className="mt-3 text-sm text-muted-foreground">Last updated {updated}</p>
         <p className="mt-8 leading-relaxed">{intro}</p>
         {sections.map((section) => (

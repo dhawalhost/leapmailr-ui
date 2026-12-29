@@ -1,102 +1,44 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
-import { authAPI, endSession } from '@/lib/api';
-import { VerifyEmailBanner } from '@/components/verify-email-banner';
-import { useAuthStore } from '@/lib/store';
+import { usePathname, useRouter } from 'next/navigation';
+import * as Dialog from '@radix-ui/react-dialog';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { useTheme } from 'next-themes';
+import { BarChart3, ChevronsUpDown, ClipboardList, FileText, Inbox, LayoutGrid, LogOut, Menu, Monitor, Moon, Route, Send, Settings, Sun, Users, X } from 'lucide-react';
 import { ProjectSwitcher } from '@/components/project-switcher';
 import { Button } from '@/components/ui/button';
-import { 
-  LayoutDashboard, 
-  Mail, 
-  FileText, 
-  BarChart3, 
-  Settings, 
-  LogOut,
-  Menu,
-  X,
-  User,
-  Server,
-  Users,
-  ClipboardList,
-  ChevronRight,
-  Home,
-  ChevronDown,
-  Settings2,
-} from 'lucide-react';
-
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
+import { VerifyEmailBanner } from '@/components/verify-email-banner';
+import { useHydrated } from '@/hooks/use-hydrated';
+import { authAPI, endSession } from '@/lib/api';
+import { useAuthStore } from '@/lib/store';
 
 const navigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, badge: null },
-  { name: 'Send Email', href: '/dashboard/send', icon: Mail, badge: null },
-  { name: 'Templates', href: '/dashboard/templates', icon: FileText, badge: null },
-  { name: 'Email Services', href: '/dashboard/services', icon: Server, badge: null },
-  { name: 'Forms', href: '/dashboard/forms', icon: ClipboardList, badge: null },
-  { name: 'Contacts', href: '/dashboard/contacts', icon: Users, badge: null },
-  { name: 'Analytics', href: '/dashboard/analytics', icon: BarChart3, badge: null },
-  { name: 'Settings', href: '/dashboard/settings', icon: Settings, badge: null },
+  { name: 'Overview', href: '/dashboard', icon: LayoutGrid },
+  { name: 'Emails', href: '/dashboard/emails', icon: Inbox },
+  { name: 'Providers', href: '/dashboard/services', icon: Route },
+  { name: 'Templates', href: '/dashboard/templates', icon: FileText },
+  { name: 'Forms', href: '/dashboard/forms', icon: ClipboardList },
+  { name: 'Contacts', href: '/dashboard/contacts', icon: Users },
+  { name: 'Reports', href: '/dashboard/analytics', icon: BarChart3 },
+  { name: 'Settings', href: '/dashboard/settings', icon: Settings },
 ];
 
-// Breadcrumb component
-function Breadcrumb({ pathname }: { pathname: string }) {
-  const segments = pathname.split('/').filter(Boolean);
-  
-  return (
-    <nav aria-label="Breadcrumb" className="flex items-center space-x-2 text-sm whitespace-nowrap overflow-hidden">
-      <Link href="/dashboard" aria-label="Dashboard" className="flex items-center text-muted-foreground hover:text-foreground transition-colors">
-        <Home className="h-4 w-4" />
-      </Link>
-      {segments.map((segment, index) => {
-        if (index === 0) return null; // the home icon already links here
-        const href = `/${segments.slice(0, index + 1).join('/')}`;
-        const isLast = index === segments.length - 1;
-        const label = /^[0-9a-f-]{36}$/.test(segment) ? 'Details' : segment === 'api-keys' ? 'API keys' : segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ');
-        if (segment === 'emails') return null; // has no page of its own
-        
-        return (
-          <div key={segment} className="flex items-center space-x-2">
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-            {isLast ? (
-              <span className="text-foreground font-medium">{label}</span>
-            ) : (
-              <Link href={href} className="text-muted-foreground hover:text-foreground transition-colors">
-                {label}
-              </Link>
-            )}
-          </div>
-        );
-      })}
-    </nav>
-  );
-}
+const themes = [
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'system', label: 'Match device', icon: Monitor },
+];
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const router = useRouter();
+function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const { user, isAuthenticated } = useAuthStore();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [showUserMenu, setShowUserMenu] = useState(false);
-  const isHydrated = useSyncExternalStore(emptySubscribe, getClientSnapshot, getServerSnapshot);
+  const router = useRouter();
+  const user = useAuthStore((state) => state.user);
+  const { theme, setTheme } = useTheme();
 
-  useEffect(() => {
-    if (isHydrated && !isAuthenticated) {
-      router.push('/login');
-    }
-  }, [isAuthenticated, isHydrated, router]);
-
-  const handleLogout = async () => {
+  const logout = async () => {
     try {
       await authAPI.logout();
     } catch {
@@ -106,324 +48,94 @@ export default function DashboardLayout({
       router.push('/login');
     }
   };
-
-  if (!isHydrated) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
-        <div className="flex flex-col items-center gap-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return null;
-  }
-
-  const isActive = (href: string) => pathname === href || (href !== '/dashboard' && pathname.startsWith(`${href}/`));
+  const active = (href: string) => (href === '/dashboard' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
+  const item = 'flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[15px] outline-none data-[highlighted]:bg-muted';
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Mobile Sidebar Overlay */}
-      <AnimatePresence>
-        {sidebarOpen && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSidebarOpen(false)}
-              className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ x: -300 }}
-              animate={{ x: 0 }}
-              exit={{ x: -300 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed inset-y-0 left-0 w-72 bg-card/95 backdrop-blur-xl border-r border-border/70 z-50 lg:hidden"
-            >
-              {/* Mobile Sidebar Content */}
-              <div className="flex flex-col h-full">
-                {/* Mobile Logo Header */}
-                <div className="flex items-center justify-between p-6 border-b border-border/70">
-                  <Image 
-                    src="/assets/leapmailr.svg" 
-                    alt="LeapMailr" 
-                    width={120} 
-                    height={32} 
-                    className="h-4 w-auto"  
-                  />
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setSidebarOpen(false)}
-                    className="text-muted-foreground hover:text-foreground hover:bg-accent/60"
-                  >
-                    <X className="h-5 w-5" />
-                  </Button>
-                </div>
-
-                {/* Mobile Navigation */}
-                <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-                  {navigation.map((item) => (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      onClick={() => setSidebarOpen(false)}
-                      className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all group ${
-                        isActive(item.href)
-                          ? 'bg-primary/15 text-primary border border-primary/25'
-                          : 'text-muted-foreground hover:text-foreground hover:bg-accent/40'
-                      }`}
-                    >
-                      <item.icon className="h-5 w-5" />
-                      <span className="font-medium">{item.name}</span>
-                      {item.badge && (
-                        <span className="ml-auto px-2 py-0.5 text-xs font-semibold rounded-full bg-primary/20 text-primary">
-                          {item.badge}
-                        </span>
-                      )}
-                    </Link>
-                  ))}
-                </nav>
-
-                {/* Mobile User Section */}
-                <div className="p-4 border-t border-border/70">
-                  <div className="flex items-center gap-3 px-4 py-3 mb-2 rounded-xl bg-accent/30">
-                    <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center ring-1 ring-primary/25">
-                      <User className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">
-                        {user?.first_name} {user?.last_name}
-                      </p>
-                      <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-                    </div>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start text-muted-foreground hover:text-foreground hover:bg-accent/40"
-                    onClick={handleLogout}
-                  >
-                    <LogOut className="h-4 w-4 mr-2" />
-                    Logout
-                  </Button>
-                </div>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-
-      {/* Desktop Sidebar */}
-      <motion.div
-        initial={false}
-        animate={{ width: sidebarCollapsed ? 80 : 280 }}
-        className="hidden lg:fixed lg:inset-y-0 lg:flex lg:flex-col bg-card/95 backdrop-blur-xl border-r border-border/70 z-30"
-      >
-        <div className="flex flex-col grow overflow-hidden">
-          {/* Desktop Logo Header */}
-          <div className="flex items-center justify-between p-6 border-b border-border/70">
-            {!sidebarCollapsed ? (
-              <Image 
-                src="/assets/leapmailr.svg" 
-                alt="LeapMailr" 
-                width={120} 
-                height={32} 
-                className="h-4 w-auto"  
-              />
-            ) : (
-              <Image 
-                src="/assets/short.png" 
-                alt="LM" 
-                width={32} 
-                height={32} 
-                className="h-8 w-8" 
-                unoptimized 
-              />
-            )}
-            {!sidebarCollapsed && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                className="text-muted-foreground hover:text-foreground hover:bg-accent/60"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </Button>
-            )}
-          </div>
-
-          {/* Desktop Navigation */}
-          <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-            {navigation.map((item) => (
-              <Link
-                key={item.name}
-                href={item.href}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all group relative ${
-                  isActive(item.href)
-                    ? 'bg-primary/15 text-primary border border-primary/25'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-accent/40'
-                }`}
-              >
-                <item.icon className="h-5 w-5 shrink-0" />
-                {!sidebarCollapsed && (
-                  <>
-                    <span className="font-medium">{item.name}</span>
-                    {item.badge && (
-                      <span className="ml-auto px-2 py-0.5 text-xs font-semibold rounded-full bg-primary/20 text-primary">
-                        {item.badge}
-                      </span>
-                    )}
-                  </>
-                )}
-                {sidebarCollapsed && item.badge && (
-                  <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-primary"></span>
-                )}
-              </Link>
-            ))}
-          </nav>
-
-          {/* Desktop Collapse Toggle (when collapsed) */}
-          {sidebarCollapsed && (
-            <div className="p-4 border-t border-border/70">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setSidebarCollapsed(false)}
-                className="w-full text-muted-foreground hover:text-foreground hover:bg-accent/40"
-              >
-                <Menu className="h-5 w-5" />
-              </Button>
-            </div>
-          )}
-
-          {/* Desktop User Section */}
-          {!sidebarCollapsed && (
-            <div className="p-4 border-t border-border/70">
-              <div className="flex items-center gap-3 px-4 py-3 mb-2 rounded-xl bg-accent/30 hover:bg-accent/40 transition-colors cursor-pointer">
-                <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center ring-1 ring-primary/25">
-                  <User className="h-5 w-5 text-primary" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">
-                    {user?.first_name} {user?.last_name}
-                  </p>
-                  <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-                </div>
-              </div>
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-muted-foreground hover:text-foreground hover:bg-accent/40"
-                onClick={handleLogout}
-              >
-                <LogOut className="h-4 w-4 mr-2" />
-                Logout
-              </Button>
-            </div>
-          )}
-        </div>
-      </motion.div>
-
-      {/* Main Content Area */}
-      <div className={`${sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-[280px]'} transition-all duration-300`}>
-        {/* Top Header Bar */}
-        <header className="sticky top-0 z-20 border-b border-border/70 bg-background/75 backdrop-blur-2xl">
-          <div className="flex h-16 items-center gap-4 px-4 md:px-6">
-            {/* Mobile Menu Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden text-muted-foreground hover:text-foreground hover:bg-accent/40"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
-
-            {/* Breadcrumb Navigation */}
-            <div className="flex-1 min-w-0">
-              <Breadcrumb pathname={pathname} />
-            </div>
-
-            {/* Project Switcher */}
-            <div className="hidden sm:block">
-              <ProjectSwitcher />
-            </div>
-
-            {/* Right Side Actions */}
-            <div className="flex items-center gap-2">
-              {/* User Menu (Desktop) */}
-              <div className="hidden lg:block relative">
-                <Button
-                  variant="ghost"
-                  onClick={() => setShowUserMenu(!showUserMenu)}
-                  className="flex items-center gap-2 text-muted-foreground hover:text-foreground hover:bg-accent/40"
-                >
-                  <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center ring-2 ring-primary/30">
-                    <User className="h-4 w-4 text-primary" />
-                  </div>
-                  <ChevronDown className="h-4 w-4" />
-                </Button>
-
-                {/* User Dropdown Menu */}
-                <AnimatePresence>
-                  {showUserMenu && (
-                    <>
-                      <div 
-                        className="fixed inset-0 z-40" 
-                        onClick={() => setShowUserMenu(false)}
-                      />
-                      <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        className="absolute right-0 mt-2 w-64 bg-card/95 backdrop-blur-xl border border-border/70 rounded-xl shadow-xl z-50 overflow-hidden"
-                      >
-                        <div className="p-4 border-b border-border/70">
-                          <p className="font-medium text-foreground">
-                            {user?.first_name} {user?.last_name}
-                          </p>
-                          <p className="text-sm text-muted-foreground">{user?.email}</p>
-                        </div>
-                        <div className="p-2">
-                          <Link href="/dashboard/settings">
-                            <button className="w-full flex items-center gap-3 px-4 py-2 text-muted-foreground hover:text-foreground hover:bg-accent/40 rounded-lg transition-colors">
-                              <Settings2 className="h-4 w-4" />
-                              <span>Account Settings</span>
-                            </button>
-                          </Link>
-                          <button 
-                            onClick={handleLogout}
-                            className="w-full flex items-center gap-3 px-4 py-2 text-muted-foreground hover:text-foreground hover:bg-accent/40 rounded-lg transition-colors"
-                          >
-                            <LogOut className="h-4 w-4" />
-                            <span>Logout</span>
-                          </button>
-                        </div>
-                      </motion.div>
-                    </>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        {/* Page Content */}
-        <main className="p-4 md:p-6 lg:p-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
+    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
+      <Link href="/dashboard" onClick={onNavigate} className="flex h-9 items-center rounded-md px-2.5">
+        <Image src="/assets/leapmailr.svg" alt="LeapMailr" width={120} height={16} className="h-4 w-auto" priority />
+      </Link>
+      <ProjectSwitcher />
+      <Button asChild>
+        <Link href="/dashboard/send" onClick={onNavigate}><Send aria-hidden />Send email</Link>
+      </Button>
+      <nav aria-label="Main" className="flex flex-col gap-0.5">
+        {navigation.map(({ name, href, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            onClick={onNavigate}
+            aria-current={active(href) ? 'page' : undefined}
+            className={`flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[15px] font-medium transition-colors ${active(href) ? 'bg-card text-foreground ring-1 ring-border' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
           >
-            <VerifyEmailBanner />
-            {children}
-          </motion.div>
-        </main>
-      </div>
+            <Icon className={`h-[18px] w-[18px] ${active(href) ? 'text-primary' : ''}`} strokeWidth={1.75} aria-hidden />
+            {name}
+          </Link>
+        ))}
+      </nav>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger className="mt-auto flex items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-muted">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-medium leading-tight">{user?.first_name} {user?.last_name}</span>
+            <span className="block truncate text-sm text-muted-foreground">{user?.email}</span>
+          </span>
+          <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content side="top" align="start" sideOffset={6} className="z-50 w-56 rounded-xl border bg-popover p-1.5">
+            <DropdownMenu.RadioGroup value={theme} onValueChange={setTheme}>
+              {themes.map(({ value, label, icon: Icon }) => (
+                <DropdownMenu.RadioItem key={value} value={value} className={`${item} data-[state=checked]:font-semibold data-[state=unchecked]:text-muted-foreground`}>
+                  <Icon className="h-4 w-4" aria-hidden />{label}
+                </DropdownMenu.RadioItem>
+              ))}
+            </DropdownMenu.RadioGroup>
+            <DropdownMenu.Separator className="my-1.5 h-px bg-border" />
+            <DropdownMenu.Item className={item} onSelect={logout}><LogOut className="h-4 w-4" aria-hidden />Sign out</DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    </div>
+  );
+}
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const hydrated = useHydrated();
+
+  useEffect(() => {
+    if (hydrated && !isAuthenticated) router.push('/login');
+  }, [isAuthenticated, hydrated, router]);
+
+  if (!hydrated || !isAuthenticated) return null;
+
+  return (
+    <div className="min-h-screen lg:pl-60">
+      <a href="#content" className="sr-only z-50 rounded-lg bg-card px-4 py-2 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
+      <aside className="fixed inset-y-0 left-0 hidden w-60 border-r lg:block"><Sidebar /></aside>
+
+      <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background px-4 lg:hidden">
+          <Link href="/dashboard"><Image src="/assets/leapmailr.svg" alt="LeapMailr" width={120} height={16} className="h-3.5 w-auto" /></Link>
+          <Dialog.Trigger asChild><Button variant="ghost" size="icon" aria-label="Open menu"><Menu /></Button></Dialog.Trigger>
+        </header>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50 lg:hidden" />
+          <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 left-0 z-50 w-72 border-r bg-background lg:hidden">
+            <Dialog.Title className="sr-only">Menu</Dialog.Title>
+            <Dialog.Close asChild><Button variant="ghost" size="icon" className="absolute right-3 top-3" aria-label="Close menu"><X /></Button></Dialog.Close>
+            <Sidebar onNavigate={() => setMenuOpen(false)} />
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <main id="content" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+        <VerifyEmailBanner />
+        {children}
+      </main>
     </div>
   );
 }

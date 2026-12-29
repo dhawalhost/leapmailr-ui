@@ -22,12 +22,12 @@ export function SetupChecklist({ setup }: { setup: SetupSteps }) {
   const next = steps.find((s) => !setup[s.key]);
 
   return (
-    <section aria-labelledby="setup" className="rounded-3xl border border-border/70 bg-card/90 p-6">
+    <section aria-labelledby="setup" className="rounded-xl border border-border bg-card p-6">
       <div className="flex items-baseline justify-between gap-4">
         <h2 id="setup" className="text-lg font-semibold">Finish setting up</h2>
         <p className="text-sm text-muted-foreground">{done} of {steps.length} done</p>
       </div>
-      <ol className="mt-4 divide-y divide-border/70">
+      <ol className="mt-4 divide-y divide-border">
         {steps.map((step, i) => {
           const complete = setup[step.key];
           return (

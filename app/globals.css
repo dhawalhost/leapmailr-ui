@@ -1,132 +1,115 @@
 @import "tailwindcss";
 
-@theme {
-  --font-family-sans:
-    var(--font-inter), ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-family-display: var(--font-hanken-grotesk), var(--font-family-sans);
-  --font-family-label: var(--font-geist), var(--font-family-sans);
-  --font-family-mono:
-    var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, "Liberation Mono", "Courier New", monospace;
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * One type family, neutral greys and one green. Colour always means something:
+ *   primary      actions, and email carried by the main provider
+ *   warning      a backup took over, or an email is still waiting
+ *   destructive  a refusal or failure
+ */
+@theme inline {
+  --font-sans: var(--font-sofia), var(--font-sofia-ext), ui-sans-serif, system-ui, sans-serif;
+  --font-narrow: var(--font-sofia-narrow), var(--font-sofia), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-success: var(--primary);
+  --color-warning: var(--warning);
+  --color-relay: var(--relay);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
-  --color-ring: var(--ring);
+  --color-ring: var(--primary);
 
-  --radius-sm: calc(var(--radius) - 0.5rem);
-  --radius-md: calc(var(--radius) - 0.25rem);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 0.5rem);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
 }
 
-:root,
-.light {
-  --radius: 1rem;
-  --background: oklch(0.985 0.003 247);
-  --foreground: oklch(0.204 0.022 262);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.204 0.022 262);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.204 0.022 262);
-  --primary: oklch(0.694 0.157 151);
-  --primary-foreground: oklch(0.187 0.028 151);
-  --secondary: oklch(0.956 0.008 248);
-  --secondary-foreground: oklch(0.244 0.023 264);
-  --muted: oklch(0.962 0.006 250);
-  --muted-foreground: oklch(0.56 0.018 258);
-  --accent: oklch(0.949 0.011 228);
-  --accent-foreground: oklch(0.244 0.023 264);
-  --destructive: oklch(0.582 0.214 27);
-  --destructive-foreground: oklch(0.985 0.007 247);
-  --border: oklch(0.908 0.014 255);
-  --input: oklch(0.908 0.014 255);
-  --ring: oklch(0.694 0.157 151);
+:root {
+  color-scheme: light;
+  --background: #f4f6f5;
+  --foreground: #17211d;
+  --card: #ffffff;
+  --primary: #0a6b45;
+  --primary-foreground: #ffffff;
+  --muted: #eaeeec;
+  --muted-foreground: #54615b;
+  --warning: #8a5300;
+  --relay: #e0962a;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --border: #dbe1de;
+  --input: #b9c3be;
 }
 
 .dark {
-  --radius: 1rem;
-  --background: oklch(0.17 0.01 258);
-  --foreground: oklch(0.955 0.006 247);
-  --card: oklch(0.205 0.014 257);
-  --card-foreground: oklch(0.955 0.006 247);
-  --popover: oklch(0.205 0.014 257);
-  --popover-foreground: oklch(0.955 0.006 247);
-  --primary: oklch(0.724 0.173 151);
-  --primary-foreground: oklch(0.19 0.024 151);
-  --secondary: oklch(0.262 0.015 258);
-  --secondary-foreground: oklch(0.955 0.006 247);
-  --muted: oklch(0.255 0.015 258);
-  --muted-foreground: oklch(0.74 0.016 257);
-  --accent: oklch(0.282 0.019 235);
-  --accent-foreground: oklch(0.955 0.006 247);
-  --destructive: oklch(0.555 0.201 28);
-  --destructive-foreground: oklch(0.955 0.006 247);
-  --border: oklch(0.31 0.016 258);
-  --input: oklch(0.31 0.016 258);
-  --ring: oklch(0.724 0.173 151);
+  color-scheme: dark;
+  --background: #161918;
+  --foreground: #e7ebe9;
+  --card: #1e2220;
+  --primary: #4cbf8d;
+  --primary-foreground: #0c1a13;
+  --muted: #2a2f2c;
+  --muted-foreground: #a0aba5;
+  --warning: #eab058;
+  --relay: #e0962a;
+  --destructive: #f2877b;
+  --destructive-foreground: #2a0c08;
+  --border: #303632;
+  --input: #4a534e;
 }
 
-* {
-  @apply border-border;
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground min-h-screen font-sans text-base;
+  }
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
-body {
-  @apply bg-background text-foreground min-h-screen;
-  font-family: var(--font-family-sans);
-  background:
-    radial-gradient(
-      circle at top left,
-      color-mix(in oklch, var(--color-primary) 12%, transparent) 0%,
-      transparent 34%
-    ),
-    radial-gradient(
-      circle at top right,
-      color-mix(in oklch, var(--color-accent) 9%, transparent) 0%,
-      transparent 28%
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in oklch, var(--color-background) 96%, black) 0%,
-      var(--color-background) 48%,
-      color-mix(in oklch, var(--color-background) 92%, black) 100%
-    );
-  background-attachment: fixed;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--font-family-display);
-}
-
-label,
-button,
-[role="tab"],
-[role="menuitem"] {
-  font-family: var(--font-family-label);
-}
-
-::selection {
-  background: color-mix(in oklch, var(--color-primary) 28%, transparent);
-  color: var(--color-primary-foreground);
+/* The part of the main lane that failed and moved to a backup. */
+.lane-break {
+  background: repeating-linear-gradient(135deg, var(--destructive) 0 2px, transparent 2px 5px);
 }
