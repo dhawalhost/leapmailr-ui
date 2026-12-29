@@ -1,0 +1,82 @@
+import type { Metadata } from 'next';
+import { LegalPage, type Section } from '@/components/legal-page';
+
+export const metadata: Metadata = {
+  title: 'Privacy policy | LeapMailr',
+  description: 'What LeapMailr stores, why, and how to have it deleted.',
+};
+
+const sections: Section[] = [
+  {
+    title: 'What we store',
+    body: [
+      [
+        'Your account: name, email address and a hash of your password. We cannot read the password itself.',
+        'What you add: templates, contacts, forms and the login details for your email providers. Provider logins are encrypted.',
+        'Email records: sender, recipient, subject, status, times, and each delivery attempt with any error from the provider.',
+        'Email content: encrypted while an email waits to be sent, and deleted from the queue once it is sent, fails or is cancelled. Templates stay until you delete them.',
+        'Security records and server logs: IP address, browser, time and page of requests, sign-ins and other account actions.',
+        'Opens and clicks: HTML emails carry a small invisible image and tracked links. We record when an email is opened or a link is clicked, with the IP address and the mail app or browser used. The sender can see this activity.',
+      ],
+    ],
+  },
+  {
+    title: 'Why we use it',
+    body: ['We use this data to run the service, keep accounts safe, stop abuse and fix problems. We do not sell it, use it for advertising or use it to train AI models.'],
+  },
+  {
+    title: 'Data about your recipients',
+    body: ['If you use LeapMailr to email other people, you decide whose data goes in and why. We handle it only to provide the service to you. If you received an email sent through LeapMailr and want your data removed, please contact the sender, or write to us and we will pass it on.'],
+  },
+  {
+    title: 'Who else handles it',
+    body: [
+      [
+        'The email providers you connect receive the emails you send through them.',
+        'Our hosting provider runs the server and database.',
+        'Cloudflare carries traffic to this website.',
+        'Google Drive holds copies of our database backups in an account we control.',
+        'If you turn on CAPTCHA for a form, the CAPTCHA provider you pick checks its visitors.',
+      ],
+      'We may also share data if the law requires it. These companies may store data outside your country.',
+    ],
+  },
+  {
+    title: 'Google Drive',
+    body: [
+      'Our backup tool signs in to Google Drive to save copies of the LeapMailr database. Only the operator of LeapMailr signs in to it. Customers are never asked for access to their Google account.',
+      'It can only see and change the files it created. It uses that access only to store, check and delete backups, and does not share Google account data with anyone. Its use of information received from Google APIs follows the Google API Services User Data Policy, including the Limited Use requirements.',
+    ],
+  },
+  {
+    title: 'Cookies',
+    body: ['We use cookies and browser storage to keep you signed in and to protect forms from misuse. This website has no advertising or analytics cookies.'],
+  },
+  {
+    title: 'How long we keep it',
+    body: ['We keep account data while your account is open. You can delete templates, contacts, forms and provider logins in the dashboard. To have your whole account deleted, write to us from its email address. Deleted data can remain in backups for up to 60 days.'],
+  },
+  {
+    title: 'Security',
+    body: ['Connections use HTTPS, provider logins are encrypted, and passwords and secret API keys are stored only as hashes. No service can promise perfect security. If a breach affects your data, we will tell you.'],
+  },
+  {
+    title: 'Your choices',
+    body: ['You can ask for a copy of your data, a correction or deletion. Depending on where you live, you may have other rights under your local law, including the right to complain to a regulator.'],
+  },
+  {
+    title: 'Changes',
+    body: ['If this policy changes, we will update the date at the top. We will email account holders about changes that matter.'],
+  },
+];
+
+export default function PrivacyPage() {
+  return (
+    <LegalPage
+      title="Privacy policy"
+      updated="29 December 2026"
+      intro="This policy covers the LeapMailr service at leapmailr.dhawalhost.com, run by Dhawal Dyavanpalli. If someone else hosts their own copy of LeapMailr, their policy applies there instead."
+      sections={sections}
+    />
+  );
+}
