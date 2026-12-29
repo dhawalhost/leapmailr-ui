@@ -21,6 +21,9 @@ export interface EmailService {
   is_default: boolean;
   status: EmailServiceStatus;
   last_error?: string;
+  failover_priority: number;
+  max_per_second: number;
+  webhook_url?: string;
   created_at: string;
   updated_at: string;
 }

@@ -163,17 +163,13 @@ export default function EmailServicesPage() {
         >
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary mb-4">
-                <Settings className="h-3.5 w-3.5" />
-                Delivery infrastructure
-              </div>
               <h1 className="text-3xl md:text-4xl font-bold mb-3 tracking-tight text-foreground">Email Services</h1>
-              <p className="text-muted-foreground max-w-2xl leading-relaxed">Manage providers, test credentials, and keep the sending stack visible with a cleaner operational layout.</p>
+              <p className="text-muted-foreground max-w-2xl leading-relaxed">Connect your providers. Edit a service to make it a backup for when another one is down.</p>
             </div>
             <button
               onClick={() => setCreateModalOpen(true)}
               className="px-6 py-3 rounded-2xl bg-[oklch(65%_0.19_145)] hover:bg-[oklch(60%_0.19_145)] 
-                       transition-all flex items-center gap-2 shadow-lg shadow-emerald-950/20 hover:shadow-xl w-fit"
+                       transition-all flex items-center gap-2 whitespace-nowrap shadow-lg shadow-emerald-950/20 hover:shadow-xl w-fit"
             >
               <Plus className="w-5 h-5" />
               Add Service
@@ -203,8 +199,8 @@ export default function EmailServicesPage() {
               color: 'from-red-500/20 to-red-600/20',
             },
             {
-              title: 'Default Set',
-              value: services.filter(s => s.is_default).length,
+              title: 'Backups',
+              value: services.filter(s => s.failover_priority > 0).length,
               icon: Star,
               color: 'from-yellow-500/20 to-yellow-600/20',
             },
@@ -276,7 +272,7 @@ export default function EmailServicesPage() {
                     <Card className="relative overflow-hidden rounded-4xl bg-white/5 backdrop-blur-xl border-white/10 hover:border-white/20 transition-all group shadow-[0_20px_70px_-45px_rgba(0,0,0,0.85)]">
                       {/* Default Badge */}
                       {service.is_default && (
-                        <div className="absolute top-4 right-4 z-10">
+                        <div className="px-6 pt-4 -mb-3">
                           <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 backdrop-blur-sm">
                             <Star className="w-3 h-3 mr-1 fill-current" />
                             Default
@@ -312,6 +308,10 @@ export default function EmailServicesPage() {
                           <span className="text-sm text-white/60">Status</span>
                           {getStatusBadge(service.status)}
                         </div>
+
+                        {service.failover_priority > 0 && (
+                          <p className="px-3 text-sm text-muted-foreground">Backup, number {service.failover_priority}</p>
+                        )}
 
                         {/* Config Preview */}
                         {service.config_preview && (

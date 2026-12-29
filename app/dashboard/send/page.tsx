@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { templateAPI, emailAPI, emailServiceAPI } from '@/lib/api';
+import { templateAPI, emailAPI, emailServiceAPI, getAPIErrorMessage } from '@/lib/api';
 import {
   Send,
   Plus,
@@ -27,7 +27,6 @@ import {
   Reply,
   MousePointer,
   Edit3,
-  Lightbulb,
 } from 'lucide-react';
 
 interface Template {
@@ -52,6 +51,13 @@ interface EmailService {
   id: string;
   name: string;
 }
+
+const readBase64 = (file: File) => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+  reader.onerror = () => reject(new Error(`${file.name} could not be read`));
+  reader.readAsDataURL(file);
+});
 
 export default function SendEmailPage() {
   const router = useRouter();
@@ -84,11 +90,23 @@ export default function SendEmailPage() {
   const [scheduleDate, setScheduleDate] = useState('');
   const [scheduleTime, setScheduleTime] = useState('');
   
-  // Attachments (mock - you can integrate actual file upload)
-  const [attachments, setAttachments] = useState<{ name: string; size: string }[]>([]);
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const addFiles = (files: FileList | null) => {
+    const next = [...attachments, ...Array.from(files ?? [])];
+    const problem = next.length > 10 ? 'You can attach up to 10 files'
+      : next.reduce((total, file) => total + file.size, 0) > 10 * 1024 * 1024 ? 'Attachments can be up to 10 MB in total'
+      : '';
+    setSendError(problem);
+    setStatus(problem ? 'error' : 'idle');
+    if (!problem) setAttachments(next);
+  };
   
   // UI States
   const [, setLoading] = useState(false);
+  const [sendError, setSendError] = useState('');
+  const sendAttempt = useRef({ body: '', key: '' });
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [showPreview, setShowPreview] = useState(false);
@@ -233,40 +251,48 @@ export default function SendEmailPage() {
       setSending(true);
       setStatus('idle');
 
-      // Validate
       const validRecipients = recipients.filter(r => r.email.trim());
-      if (validRecipients.length === 0) {
-        alert('Please add at least one recipient');
-        return;
-      }
-      if (!subject.trim()) {
-        alert('Please enter a subject');
-        return;
-      }
-      if (!selectedService) {
-        alert('Please select an email service');
-        return;
-      }
-      if (!selectedTemplate) {
-        alert('Please select a template');
+      const missing = validRecipients.length === 0 ? 'Add at least one recipient'
+        : !subject.trim() ? 'Enter a subject'
+        : !selectedService ? 'Choose an email service'
+        : !selectedTemplate ? 'Choose a template'
+        : scheduleEnabled && !(new Date(`${scheduleDate}T${scheduleTime}`).getTime() > Date.now()) ? 'Choose a date and time in the future'
+        : '';
+      if (missing) {
+        setSendError(missing);
+        setStatus('error');
         return;
       }
 
-      // Send emails
-      for (const recipient of validRecipients) {
-        const emailData = {
-          to_email: recipient.email,
+      // The same key is reused if someone presses Send again after a network
+      // error, so nobody gets the email twice.
+      const attempt = JSON.stringify([validRecipients, subject, selectedTemplate?.id, parameters, selectedService, scheduleEnabled && `${scheduleDate}T${scheduleTime}`,
+        attachments.map((file) => [file.name, file.size, file.lastModified])]);
+      if (sendAttempt.current.body !== attempt) {
+        sendAttempt.current = { body: attempt, key: crypto.randomUUID() };
+      }
+      const files = await Promise.all(attachments.map(async (file) => ({
+        filename: file.name,
+        content_type: file.type || 'text/plain',
+        size: file.size,
+        content: await readBase64(file),
+      })));
+      for (const [index, recipient] of validRecipients.entries()) {
+        await emailAPI.send({
+          to_email: recipient.email.trim(),
           to_name: recipient.name || '',
-          subject: subject,
+          subject,
           template_id: selectedTemplate?.id,
-          template_params: parameters, // Backend expects template_params, not variables
+          template_params: parameters,
           service_id: selectedService,
           enable_tracking: enableTracking,
           auto_reply_enabled: autoReplyEnabled,
           auto_reply_template_id: autoReplyTemplate?.id,
-        };
-
-        await emailAPI.send(emailData);
+          // Local date and time, sent with this browser's time zone applied
+          attachments: files.length > 0 ? files : undefined,
+          schedule_at: scheduleEnabled ? new Date(`${scheduleDate}T${scheduleTime}`).toISOString() : undefined,
+          idempotency_key: `${sendAttempt.current.key}-${index}`,
+        });
       }
 
       setStatus('success');
@@ -274,7 +300,7 @@ export default function SendEmailPage() {
         router.push('/dashboard');
       }, 2000);
     } catch (error) {
-      void error;
+      setSendError(getAPIErrorMessage(error, 'The email could not be queued. Check your connection and try again.'));
       setStatus('error');
     } finally {
       setSending(false);
@@ -306,10 +332,6 @@ export default function SendEmailPage() {
       >
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary mb-4 font-family-label">
-              <Mail className="h-3.5 w-3.5" />
-              Composer workspace
-            </div>
             <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3 tracking-tight">Send Email</h1>
             <p className="text-muted-foreground max-w-2xl leading-relaxed">
               Build a message, preview the output, and keep templates, tracking, scheduling, and auto-replies in one focused flow.
@@ -370,7 +392,7 @@ export default function SendEmailPage() {
             <Card className="bg-green-500/20 border-green-500/50">
               <CardContent className="p-4 flex items-center gap-3">
                 <CheckCircle2 className="h-5 w-5 text-green-500" />
-                <p className="text-green-400 font-medium">Email sent successfully! Redirecting...</p>
+                <p className="text-green-400 font-medium">{scheduleEnabled ? 'Email scheduled.' : 'Email queued for delivery.'} Redirecting...</p>
               </CardContent>
             </Card>
           </motion.div>
@@ -384,7 +406,7 @@ export default function SendEmailPage() {
             <Card className="bg-red-500/20 border-red-500/50">
               <CardContent className="p-4 flex items-center gap-3">
                 <AlertCircle className="h-5 w-5 text-red-500" />
-                <p className="text-red-400 font-medium">Failed to send email. Please try again.</p>
+                <p className="text-red-400 font-medium">{sendError}</p>
               </CardContent>
             </Card>
           </motion.div>
@@ -445,7 +467,7 @@ export default function SendEmailPage() {
                     className="w-full border-white/10 bg-white/5 text-gray-200 hover:bg-white/10 border-dashed"
                   >
                     <Plus className="h-4 w-4 mr-2" />
-                    Select Template (Optional)
+                    Choose a template
                   </Button>
                 )}
 
@@ -623,9 +645,11 @@ export default function SendEmailPage() {
                     {showPreview ? (
                       <div>
                         <Label className="text-foreground">Preview</Label>
-                        <div
-                          className="mt-2 min-h-80 overflow-auto rounded-3xl border border-border/70 bg-card text-foreground p-5 shadow-inner"
-                          dangerouslySetInnerHTML={{ __html: renderPreview() }}
+                        <iframe
+                          title="Email preview"
+                          sandbox=""
+                          srcDoc={renderPreview()}
+                          className="mt-2 h-96 w-full rounded-3xl border border-border/70 bg-white"
                         />
                       </div>
                     ) : (
@@ -733,11 +757,11 @@ export default function SendEmailPage() {
                           <div className="p-4 rounded-2xl bg-black/20 border border-white/10">
                             <p className="text-xs text-gray-400 mb-2">PREVIEW</p>
                             <p className="text-sm font-medium text-white mb-2">{autoReplyTemplate.subject}</p>
-                            <div 
-                              className="text-sm text-gray-400 prose prose-sm max-w-none"
-                              dangerouslySetInnerHTML={{ 
-                                __html: (autoReplyTemplate.html_content || autoReplyTemplate.html_body || '').substring(0, 200) + '...' 
-                              }}
+                            <iframe
+                              title="Auto-reply preview"
+                              sandbox=""
+                              srcDoc={autoReplyTemplate.html_content || autoReplyTemplate.html_body || ''}
+                              className="h-48 w-full rounded-lg bg-white"
                             />
                           </div>
                         )}
@@ -877,7 +901,7 @@ export default function SendEmailPage() {
             </Card>
           </motion.div>
 
-          {/* Attachments (Mock) */}
+          {/* Attachments */}
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -897,12 +921,13 @@ export default function SendEmailPage() {
                       <Paperclip className="h-4 w-4 text-gray-400" />
                       <div>
                         <p className="text-sm text-white">{file.name}</p>
-                        <p className="text-xs text-gray-400">{file.size}</p>
+                        <p className="text-xs text-gray-400">{Math.max(1, Math.round(file.size / 1024))} KB</p>
                       </div>
                     </div>
                     <Button
                       variant="ghost"
                       size="icon"
+                      aria-label={`Remove ${file.name}`}
                       onClick={() => setAttachments(attachments.filter((_, i) => i !== index))}
                       className="h-8 w-8 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-xl"
                     >
@@ -910,35 +935,25 @@ export default function SendEmailPage() {
                     </Button>
                   </div>
                 ))}
+                <input
+                  ref={fileInput}
+                  type="file"
+                  multiple
+                  hidden
+                  accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"
+                  onChange={(e) => {
+                    addFiles(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
                 <Button
                   variant="outline"
+                  onClick={() => fileInput.current?.click()}
                   className="w-full border-white/10 bg-white/5 text-gray-200 hover:bg-white/10 border-dashed"
                 >
                   <Plus className="h-4 w-4 mr-2" />
                   Add File
                 </Button>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          {/* Quick Tips */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.3 }}
-          >
-            <Card className="rounded-4xl border border-primary/20 bg-primary/10 backdrop-blur-xl shadow-[0_24px_90px_-40px_rgba(0,0,0,0.8)]">
-              <CardHeader className="border-b border-primary/10">
-                <CardTitle className="text-white text-sm flex items-center gap-2">
-                  <Lightbulb className="h-4 w-4 text-primary" />
-                  Pro Tips
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-xs text-gray-200 pt-6">
-                <p>• Use templates to save time and maintain consistency</p>
-                <p>• Test emails with yourself before sending to recipients</p>
-                <p>• Enable auto-reply for automated responses</p>
-                <p>• Schedule emails for optimal delivery times</p>
               </CardContent>
             </Card>
           </motion.div>

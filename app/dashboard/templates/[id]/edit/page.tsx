@@ -175,10 +175,6 @@ export default function EditTemplatePage() {
               Back to Templates
             </Button>
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary mb-4">
-                <FileText className="h-3.5 w-3.5" />
-                Template authoring
-              </div>
               <h1 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
                 Edit Template
               </h1>
@@ -363,6 +359,7 @@ export default function EditTemplatePage() {
             <div className="border border-white/10 rounded-3xl p-4 bg-black/20">
               {formData.html_body ? (
                 <iframe
+                  sandbox=""
                   srcDoc={formData.html_body}
                   className="w-full h-96 bg-white rounded-2xl"
                   title="Template Preview"

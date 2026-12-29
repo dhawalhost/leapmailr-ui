@@ -164,14 +164,14 @@ export default function SuppressionsPage() {
       case 'bounce': return 'bg-orange-100 text-orange-800';
       case 'complaint': return 'bg-red-100 text-red-800';
       case 'unsubscribe': return 'bg-blue-100 text-blue-800';
-      default: return 'bg-gray-100 text-gray-800';
+      default: return 'bg-muted text-muted-foreground';
     }
   };
 
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -181,7 +181,7 @@ export default function SuppressionsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Suppression List</h1>
-          <p className="text-gray-600 mt-2">
+          <p className="text-muted-foreground mt-2">
             Manage emails that should not receive messages
           </p>
         </div>
@@ -267,7 +267,7 @@ export default function SuppressionsPage() {
                   placeholder="user1@example.com&#10;user2@example.com&#10;user3@example.com"
                   required
                 />
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   Enter one email address per line
                 </p>
               </div>
@@ -361,10 +361,10 @@ export default function SuppressionsPage() {
           {suppressions.length === 0 ? (
             <div className="text-center py-12">
               <ShieldAlert className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <h3 className="text-lg font-medium text-foreground mb-2">
                 No suppressed emails
               </h3>
-              <p className="text-gray-600">
+              <p className="text-muted-foreground">
                 Your suppression list is empty. Emails will be automatically added when bounces or complaints occur.
               </p>
             </div>
@@ -373,7 +373,7 @@ export default function SuppressionsPage() {
               {suppressions.map((suppression) => (
                 <div
                   key={suppression.id}
-                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
+                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/20"
                 >
                   <div className="flex-1">
                     <div className="flex items-center gap-3">
@@ -384,11 +384,11 @@ export default function SuppressionsPage() {
                           {suppression.reason}
                         </span>
                       </Badge>
-                      <Badge variant="outline" className="text-gray-600">
+                      <Badge variant="outline" className="text-muted-foreground">
                         {suppression.source}
                       </Badge>
                     </div>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-sm text-muted-foreground mt-1">
                       Added {new Date(suppression.created_at).toLocaleString()}
                     </p>
                   </div>
@@ -406,23 +406,13 @@ export default function SuppressionsPage() {
         </CardContent>
       </Card>
 
-      <Card className="bg-yellow-50 border-yellow-200">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-yellow-900">About Suppressions</CardTitle>
+          <CardTitle>How addresses get here</CardTitle>
         </CardHeader>
-        <CardContent className="text-yellow-800 space-y-2">
-          <p>
-            <strong>Automatic Protection:</strong> Emails are automatically added to this list when:
-          </p>
-          <ul className="list-disc pl-6 space-y-1">
-            <li>An email bounces (permanently failed delivery)</li>
-            <li>A recipient marks your email as spam</li>
-            <li>A recipient unsubscribes from your emails</li>
-          </ul>
-          <p className="mt-4">
-            <strong>Webhooks:</strong> Configure webhooks in your email service provider to automatically update
-            this list. Webhook endpoint: <code className="bg-yellow-100 px-2 py-1 rounded">/api/v1/webhooks/:provider</code>
-          </p>
+        <CardContent className="space-y-2 text-sm leading-relaxed text-muted-foreground">
+          <p>LeapMailr adds an address when it doesn&apos;t exist, when someone marks your email as spam, or when they unsubscribe.</p>
+          <p>Bounces and complaints reported later need a webhook. Open a service under Email Services, choose Edit, and copy its webhook URL to your provider.</p>
         </CardContent>
       </Card>
     </div>
