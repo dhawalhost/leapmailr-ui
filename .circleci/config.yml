@@ -60,11 +60,11 @@ jobs:
           name: Check the API address
           command: |
             # The address is built into the dashboard, so a wrong one means a new release.
-            case "${NEXT_PUBLIC_API_URL:-}" in
+            case "${NEXT_PUBLIC_API_URL:-https://api.leapmailr.dhawalhost.com/api/v1}" in
               *localhost*|*127.0.0.1*) ;;
               https://*/api/v1) exit 0 ;;
             esac
-            echo "Set NEXT_PUBLIC_API_URL in the CircleCI project settings to your public API address."
+            echo "NEXT_PUBLIC_API_URL in the CircleCI project settings must be your public API address."
             echo "It must look like https://api.example.com/api/v1"
             exit 1
       - run:
@@ -148,7 +148,7 @@ jobs:
             docker buildx build \
               --platform linux/amd64,linux/arm64 \
               --build-arg NODE_VERSION=20 \
-              --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" \
+              --build-arg NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-https://api.leapmailr.dhawalhost.com/api/v1}" \
               -t "$IMAGE:$RELEASE_TAG" \
               -t "$IMAGE:sha-$SHORT_SHA" \
               --push \
