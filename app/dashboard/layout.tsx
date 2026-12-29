@@ -5,7 +5,8 @@ import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { authAPI } from '@/lib/api';
+import { authAPI, endSession } from '@/lib/api';
+import { VerifyEmailBanner } from '@/components/verify-email-banner';
 import { useAuthStore } from '@/lib/store';
 import { ProjectSwitcher } from '@/components/project-switcher';
 import { Button } from '@/components/ui/button';
@@ -21,12 +22,9 @@ import {
   User,
   Server,
   Users,
-  Bell,
-  Search,
+  ClipboardList,
   ChevronRight,
   Home,
-  Zap,
-  HelpCircle,
   ChevronDown,
   Settings2,
 } from 'lucide-react';
@@ -40,8 +38,9 @@ const navigation = [
   { name: 'Send Email', href: '/dashboard/send', icon: Mail, badge: null },
   { name: 'Templates', href: '/dashboard/templates', icon: FileText, badge: null },
   { name: 'Email Services', href: '/dashboard/services', icon: Server, badge: null },
+  { name: 'Forms', href: '/dashboard/forms', icon: ClipboardList, badge: null },
   { name: 'Contacts', href: '/dashboard/contacts', icon: Users, badge: null },
-  { name: 'Analytics', href: '/dashboard/analytics', icon: BarChart3, badge: 'New' },
+  { name: 'Analytics', href: '/dashboard/analytics', icon: BarChart3, badge: null },
   { name: 'Settings', href: '/dashboard/settings', icon: Settings, badge: null },
 ];
 
@@ -50,14 +49,16 @@ function Breadcrumb({ pathname }: { pathname: string }) {
   const segments = pathname.split('/').filter(Boolean);
   
   return (
-    <nav className="flex items-center space-x-2 text-sm">
-      <Link href="/dashboard" className="flex items-center text-muted-foreground hover:text-foreground transition-colors">
+    <nav aria-label="Breadcrumb" className="flex items-center space-x-2 text-sm whitespace-nowrap overflow-hidden">
+      <Link href="/dashboard" aria-label="Dashboard" className="flex items-center text-muted-foreground hover:text-foreground transition-colors">
         <Home className="h-4 w-4" />
       </Link>
       {segments.map((segment, index) => {
+        if (index === 0) return null; // the home icon already links here
         const href = `/${segments.slice(0, index + 1).join('/')}`;
         const isLast = index === segments.length - 1;
-        const label = segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ');
+        const label = /^[0-9a-f-]{36}$/.test(segment) ? 'Details' : segment === 'api-keys' ? 'API keys' : segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ');
+        if (segment === 'emails') return null; // has no page of its own
         
         return (
           <div key={segment} className="flex items-center space-x-2">
@@ -83,7 +84,7 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isAuthenticated, clearAuth } = useAuthStore();
+  const { user, isAuthenticated } = useAuthStore();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -101,7 +102,7 @@ export default function DashboardLayout({
     } catch {
       // Clear local state even if the remote session is already gone.
     } finally {
-      clearAuth();
+      endSession();
       router.push('/login');
     }
   };
@@ -121,7 +122,7 @@ export default function DashboardLayout({
     return null;
   }
 
-  const isActive = (href: string) => pathname === href;
+  const isActive = (href: string) => pathname === href || (href !== '/dashboard' && pathname.startsWith(`${href}/`));
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -337,6 +338,7 @@ export default function DashboardLayout({
               size="icon"
               className="lg:hidden text-muted-foreground hover:text-foreground hover:bg-accent/40"
               onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
             </Button>
@@ -346,11 +348,6 @@ export default function DashboardLayout({
               <Breadcrumb pathname={pathname} />
             </div>
 
-            <div className="hidden xl:flex items-center gap-2 rounded-full border border-border/70 bg-accent/20 px-3 py-1.5 text-xs text-muted-foreground">
-              <Zap className="h-3.5 w-3.5 text-primary" />
-              Unified email workspace
-            </div>
-
             {/* Project Switcher */}
             <div className="hidden sm:block">
               <ProjectSwitcher />
@@ -358,39 +355,6 @@ export default function DashboardLayout({
 
             {/* Right Side Actions */}
             <div className="flex items-center gap-2">
-              {/* Search Button */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground hover:text-foreground hover:bg-accent/40"
-              >
-                <Search className="h-5 w-5" />
-              </Button>
-
-              {/* Help Button */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground hover:text-foreground hover:bg-accent/40"
-              >
-                <HelpCircle className="h-5 w-5" />
-              </Button>
-
-              {/* Notifications */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground hover:text-foreground hover:bg-accent/40"
-              >
-                <Bell className="h-5 w-5" />
-              </Button>
-
-              {/* Plan Badge */}
-              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/20 text-primary text-sm font-medium">
-                <Zap className="h-4 w-4" />
-                <span>{user?.plan_type || 'Free'}</span>
-              </div>
-
               {/* User Menu (Desktop) */}
               <div className="hidden lg:block relative">
                 <Button
@@ -455,6 +419,7 @@ export default function DashboardLayout({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
           >
+            <VerifyEmailBanner />
             {children}
           </motion.div>
         </main>

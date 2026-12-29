@@ -228,7 +228,7 @@ export default function AutoReplyPage() {
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -238,7 +238,7 @@ export default function AutoReplyPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Auto-Reply</h1>
-          <p className="text-gray-600 mt-2">
+          <p className="text-muted-foreground mt-2">
             Automatically send replies when emails are sent
           </p>
         </div>
@@ -286,7 +286,7 @@ export default function AutoReplyPage() {
                       </option>
                     ))}
                   </select>
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Leave empty to use your default email service
                   </p>
                 </div>
@@ -300,7 +300,7 @@ export default function AutoReplyPage() {
                     value={formData.delay_seconds}
                     onChange={(e) => setFormData({ ...formData, delay_seconds: parseInt(e.target.value) || 0 })}
                   />
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     0 = Send immediately
                   </p>
                 </div>
@@ -326,7 +326,7 @@ export default function AutoReplyPage() {
                     placeholder="Hi {{name}},&#10;&#10;Thank you for your message. We'll get back to you soon!&#10;&#10;Best regards,&#10;The Team"
                     required
                   />
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Use {'{{variable}}'} syntax to insert dynamic values (e.g., {'{{name}}'}, {'{{email}}'})
                   </p>
                 </div>
@@ -442,10 +442,10 @@ export default function AutoReplyPage() {
           {autoreplies.length === 0 ? (
             <div className="text-center py-12">
               <Reply className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <h3 className="text-lg font-medium text-foreground mb-2">
                 No auto-replies configured
               </h3>
-              <p className="text-gray-600 mb-4">
+              <p className="text-muted-foreground mb-4">
                 Create an auto-reply to automatically respond to emails
               </p>
               <Button onClick={() => setShowForm(true)}>
@@ -458,7 +458,7 @@ export default function AutoReplyPage() {
               {autoreplies.map((autoreply) => (
                 <div
                   key={autoreply.id}
-                  className="border rounded-lg p-4 hover:bg-gray-50"
+                  className="border rounded-lg p-4 hover:bg-accent/20"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -483,11 +483,11 @@ export default function AutoReplyPage() {
                         )}
                       </div>
                       
-                      <p className="text-sm text-gray-600 mb-2">
+                      <p className="text-sm text-muted-foreground mb-2">
                         <strong>Subject:</strong> {autoreply.subject}
                       </p>
                       
-                      <div className="text-sm text-gray-600 mb-3">
+                      <div className="text-sm text-muted-foreground mb-3">
                         <strong>Triggers:</strong>
                         <span className="ml-2">
                           {autoreply.trigger_on_form && 'Forms '}
@@ -495,7 +495,7 @@ export default function AutoReplyPage() {
                         </span>
                       </div>
                       
-                      <p className="text-sm text-gray-500 line-clamp-2">
+                      <p className="text-sm text-muted-foreground line-clamp-2">
                         {autoreply.body}
                       </p>
                     </div>
@@ -540,29 +540,14 @@ export default function AutoReplyPage() {
         </CardContent>
       </Card>
 
-      <Card className="bg-blue-50 border-blue-200">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-blue-900">How Auto-Reply Works</CardTitle>
+          <CardTitle>When replies are sent</CardTitle>
         </CardHeader>
-        <CardContent className="text-blue-800 space-y-2">
-          <p>
-            <strong>Automatic Responses:</strong> When an email is sent through your configured
-            endpoints, an auto-reply will be sent to the recipient automatically.
-          </p>
-          <ul className="list-disc pl-6 space-y-1">
-            <li>
-              <strong>Form Trigger:</strong> Responds to emails sent via <code>/api/v1/send-form</code>
-            </li>
-            <li>
-              <strong>API Trigger:</strong> Responds to emails sent via <code>/api/v1/send-email</code>
-            </li>
-            <li>
-              <strong>Variables:</strong> Use {'{{name}}'}, {'{{email}}'}, etc. to personalize responses
-            </li>
-            <li>
-              <strong>Delay:</strong> Optional delay before sending the auto-reply
-            </li>
-          </ul>
+        <CardContent className="space-y-2 text-sm leading-relaxed text-muted-foreground">
+          <p>For forms, the reply goes to the address the visitor entered in the email field.</p>
+          <p>For API sends, it goes to the recipient of the email.</p>
+          <p>Use {'{{name}}'} or any other field name to personalize it. Addresses on the suppression list get no reply.</p>
         </CardContent>
       </Card>
     </div>

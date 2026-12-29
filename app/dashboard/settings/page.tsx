@@ -11,7 +11,6 @@ import {
   User,
   Lock,
   ArrowRight,
-  Settings as SettingsIcon,
 } from 'lucide-react';
 
 const settingsCategories = [
@@ -80,12 +79,8 @@ export default function SettingsPage() {
         >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary mb-4">
-                <SettingsIcon className="h-3.5 w-3.5" />
-                Configuration hub
-              </div>
               <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-2">Settings</h1>
-              <p className="text-muted-foreground max-w-2xl leading-relaxed">Manage your email service configurations and account settings from one cleaner control surface.</p>
+              <p className="text-muted-foreground max-w-2xl leading-relaxed">Keys, spam protection, replies and account security.</p>
             </div>
           </div>
         </motion.div>

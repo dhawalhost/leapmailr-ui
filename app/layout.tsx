@@ -25,8 +25,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LeapMailr - Email Service Platform",
-  description: "Professional email service platform with multi-provider support",
+  title: "LeapMailr: email that survives a provider outage",
+  description: "Send through your own email providers with one API, automatic failover and a log of every attempt.",
 };
 
 export default function RootLayout({

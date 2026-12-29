@@ -140,7 +140,7 @@ export default function CaptchaSettingsPage() {
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -150,7 +150,7 @@ export default function CaptchaSettingsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">CAPTCHA Settings</h1>
-          <p className="text-gray-600 mt-2">
+          <p className="text-muted-foreground mt-2">
             Configure spam protection for your email forms
           </p>
         </div>
@@ -222,7 +222,7 @@ export default function CaptchaSettingsPage() {
                   }
                   placeholder="example.com, app.example.com"
                 />
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   Optional: Restrict CAPTCHA usage to specific domains
                 </p>
               </div>
@@ -259,10 +259,10 @@ export default function CaptchaSettingsPage() {
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12">
               <Shield className="h-16 w-16 text-gray-400 mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <h3 className="text-lg font-medium text-foreground mb-2">
                 No CAPTCHA configurations
               </h3>
-              <p className="text-gray-600 text-center mb-4">
+              <p className="text-muted-foreground text-center mb-4">
                 Add a CAPTCHA provider to protect your forms from spam and abuse
               </p>
               <Button onClick={() => setShowForm(true)}>
@@ -289,7 +289,7 @@ export default function CaptchaSettingsPage() {
                             Active
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="text-gray-600">
+                          <Badge variant="outline" className="text-muted-foreground">
                             <XCircle className="h-3 w-3 mr-1" />
                             Inactive
                           </Badge>
@@ -321,15 +321,15 @@ export default function CaptchaSettingsPage() {
               <CardContent>
                 <div className="space-y-3">
                   <div>
-                    <Label className="text-sm text-gray-600">Site Key</Label>
-                    <code className="block mt-1 p-2 bg-gray-50 rounded text-sm break-all">
+                    <Label className="text-sm text-muted-foreground">Site Key</Label>
+                    <code className="block mt-1 p-2 bg-background rounded text-sm break-all">
                       {config.site_key}
                     </code>
                   </div>
 
                   {config.domains && config.domains.length > 0 && (
                     <div>
-                      <Label className="text-sm text-gray-600">Allowed Domains</Label>
+                      <Label className="text-sm text-muted-foreground">Allowed Domains</Label>
                       <div className="flex flex-wrap gap-2 mt-1">
                         {config.domains.map((domain, idx) => (
                           <Badge key={idx} variant="outline">
@@ -341,13 +341,13 @@ export default function CaptchaSettingsPage() {
                   )}
 
                   <div className="pt-3 border-t">
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-muted-foreground">
                       <strong>Config ID:</strong>{' '}
-                      <code className="bg-gray-100 px-2 py-1 rounded text-xs">
+                      <code className="bg-background px-2 py-1 rounded text-xs">
                         {config.id}
                       </code>
                     </p>
-                    <p className="text-sm text-gray-500 mt-2">
+                    <p className="text-sm text-muted-foreground mt-2">
                       Use this ID when sending emails with CAPTCHA validation
                     </p>
                   </div>
@@ -358,22 +358,13 @@ export default function CaptchaSettingsPage() {
         )}
       </div>
 
-      <Card className="bg-blue-50 border-blue-200">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-blue-900">How to Use CAPTCHA</CardTitle>
+          <CardTitle>Use a CAPTCHA</CardTitle>
         </CardHeader>
-        <CardContent className="text-blue-800 space-y-2">
-          <p>
-            1. Add a CAPTCHA configuration above with your provider credentials
-          </p>
-          <p>
-            2. Include the <code className="bg-blue-100 px-2 py-1 rounded">captcha_token</code> and{' '}
-            <code className="bg-blue-100 px-2 py-1 rounded">captcha_config_id</code> fields in your
-            email send requests
-          </p>
-          <p>
-            3. The token will be validated before sending the email, protecting you from spam
-          </p>
+        <CardContent className="space-y-2 text-sm leading-relaxed text-muted-foreground">
+          <p>Add your keys here, then choose this CAPTCHA when you edit a form under Forms.</p>
+          <p>Add the provider&apos;s widget to your page inside the form. Submissions without a valid CAPTCHA are refused.</p>
         </CardContent>
       </Card>
     </div>

@@ -18,6 +18,9 @@ interface EmailService {
   reply_to_email?: string;
   is_default: boolean;
   status: string;
+  failover_priority: number;
+  max_per_second: number;
+  webhook_url?: string;
 }
 
 interface EditEmailServiceModalProps {
@@ -32,6 +35,8 @@ export function EditEmailServiceModal({ open, service, onClose, onSuccess }: Edi
   const [fromEmail, setFromEmail] = useState('');
   const [fromName, setFromName] = useState('');
   const [replyToEmail, setReplyToEmail] = useState('');
+  const [failoverPriority, setFailoverPriority] = useState('0');
+  const [maxPerSecond, setMaxPerSecond] = useState('');
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
@@ -41,6 +46,8 @@ export function EditEmailServiceModal({ open, service, onClose, onSuccess }: Edi
       setFromEmail(service.from_email);
       setFromName(service.from_name || '');
       setReplyToEmail(service.reply_to_email || '');
+      setFailoverPriority(String(service.failover_priority ?? 0));
+      setMaxPerSecond(service.max_per_second ? String(service.max_per_second) : '');
     }
   }, [open, service]);
 
@@ -55,6 +62,8 @@ export function EditEmailServiceModal({ open, service, onClose, onSuccess }: Edi
         from_email: fromEmail,
         from_name: fromName,
         reply_to_email: replyToEmail || undefined,
+        failover_priority: Number(failoverPriority),
+        max_per_second: Number(maxPerSecond) || 0,
       });
 
       toast({
@@ -191,6 +200,42 @@ export function EditEmailServiceModal({ open, service, onClose, onSuccess }: Edi
                   Where replies should be sent
                 </p>
               </div>
+            </div>
+
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-foreground">Delivery</h3>
+              <div>
+                <Label htmlFor="failover">Use as a backup</Label>
+                <select
+                  id="failover"
+                  value={failoverPriority}
+                  onChange={(e) => setFailoverPriority(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  <option value="0">No</option>
+                  <option value="1">Yes, try this one first</option>
+                  <option value="2">Yes, try this one second</option>
+                  <option value="3">Yes, try this one third</option>
+                </select>
+                <p className="text-xs text-muted-foreground mt-1">
+                  When another service in this project can&apos;t accept an email, it is sent through this one, using the sender address above.
+                </p>
+              </div>
+              <div>
+                <Label htmlFor="maxPerSecond">Emails per second</Label>
+                <Input id="maxPerSecond" type="number" min={1} max={1000} value={maxPerSecond} placeholder="10"
+                  onChange={(e) => setMaxPerSecond(e.target.value)} />
+                <p className="text-xs text-muted-foreground mt-1">Set this to your provider&apos;s limit, so it doesn&apos;t refuse mail.</p>
+              </div>
+              {service.webhook_url && (
+                <div>
+                  <Label htmlFor="webhook">Webhook URL</Label>
+                  <Input id="webhook" readOnly value={service.webhook_url} onFocus={(e) => e.target.select()} className="font-mono text-xs" />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Add this in your provider&apos;s settings to record deliveries, bounces and complaints. Keep it secret.
+                  </p>
+                </div>
+              )}
             </div>
             </div>
 

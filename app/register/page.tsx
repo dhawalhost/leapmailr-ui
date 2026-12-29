@@ -12,8 +12,7 @@ import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { authAPI } from '@/lib/api';
-import { useAuthStore } from '@/lib/store';
+import { authAPI, saveSession } from '@/lib/api';
 
 const registerSchema = z.object({
   first_name: z.string().min(2, 'First name must be at least 2 characters'),
@@ -30,7 +29,6 @@ type RegisterForm = z.infer<typeof registerSchema>;
 
 export default function RegisterPage() {
   const router = useRouter();
-  const setAuth = useAuthStore((state) => state.setAuth);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -54,8 +52,7 @@ export default function RegisterPage() {
         last_name: data.last_name,
       });
 
-      const { user } = response.data.data;
-      setAuth(user);
+      saveSession(response.data.data);
       router.push('/dashboard');
     } catch (err: unknown) {
       setError(axios.isAxiosError(err) ? err.response?.data?.error || 'Registration failed. Please try again.' : 'Registration failed. Please try again.');
@@ -85,7 +82,7 @@ export default function RegisterPage() {
             </motion.div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Create your account</h1>
             <p className="text-muted-foreground mt-2">
-              Start sending beautiful emails in minutes
+              Bring your own email provider. Set up takes a few minutes.
             </p>
           </div>
 

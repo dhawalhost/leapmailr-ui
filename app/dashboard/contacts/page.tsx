@@ -340,12 +340,8 @@ export default function ContactsPage() {
       <div className="rounded-4xl border border-white/10 bg-white/5 backdrop-blur-xl shadow-[0_24px_90px_-40px_rgba(0,0,0,0.8)] p-6 md:p-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary mb-4">
-              <Users className="h-3.5 w-3.5" />
-              Audience manager
-            </div>
             <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-3">Contacts</h1>
-            <p className="text-muted-foreground max-w-2xl leading-relaxed">Manage subscribers, imports, and contact activity in a cleaner workspace with quicker filtering and review.</p>
+            <p className="text-muted-foreground max-w-2xl leading-relaxed">People you email, and people who filled in your forms.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => setShowImportModal(true)} variant="outline" className="rounded-2xl border-white/10 bg-white/5 hover:bg-white/10">

@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { DeliveryAttempts } from '@/components/delivery-attempts';
 import { Badge } from '@/components/ui/badge';
 import { emailAPI, analyticsAPI } from '@/lib/api';
 import {
@@ -35,6 +36,16 @@ interface EmailDetails {
   opened_at?: string;
   clicked_at?: string;
   error_message?: string;
+  scheduled_at?: string;
+  attempts?: {
+    id: string;
+    service_name: string;
+    attempt: number;
+    outcome: string;
+    error?: string;
+    duration_ms: number;
+    created_at: string;
+  }[];
   template?: {
     id: string;
     name: string;
@@ -92,8 +103,6 @@ export default function EmailDetailsPage() {
         const analyticsResponse = await analyticsAPI.getEmailAnalytics(emailId);
         setAnalytics(analyticsResponse.data.data);
         
-        // Load tracking events
-        await analyticsAPI.getEmailTrackingEvents(emailId);
       } catch {
         setAnalyticsError(true);
       }
@@ -108,6 +117,15 @@ export default function EmailDetailsPage() {
     loadEmailDetails();
   }, [loadEmailDetails]);
 
+  const handleCancel = async () => {
+    try {
+      await emailAPI.cancel(emailId);
+    } catch {
+      // It was picked up in the meantime; reloading shows the current status.
+    }
+    await loadEmailDetails();
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'delivered':
@@ -121,6 +139,10 @@ export default function EmailDetailsPage() {
       case 'bounced':
         return 'bg-red-500/20 text-red-400 border-red-500/30';
       case 'queued':
+      case 'scheduled':
+      case 'sending':
+      case 'retrying':
+      case 'unconfirmed':
       case 'pending':
         return 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30';
       default:
@@ -196,6 +218,7 @@ export default function EmailDetailsPage() {
         </motion.div>
 
         {/* Email Info */}
+        <DeliveryAttempts status={email.status} scheduledAt={email.scheduled_at} attempts={email.attempts ?? []} onCancel={handleCancel} />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <motion.div
             initial={{ opacity: 0, y: 20 }}

@@ -8,7 +8,7 @@ interface User {
   first_name: string;
   last_name: string;
   plan_type: string;
-  api_key: string;
+  email_verified: boolean;
 }
 
 interface AuthState {
@@ -32,6 +32,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'auth-storage',
+      version: 1, // drops data saved by versions that kept the API key here
       storage: createJSONStorage(() => {
         if (typeof window !== 'undefined') {
           return localStorage;

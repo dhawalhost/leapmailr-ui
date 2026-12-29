@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Card, CardContent } from '@/components/ui/card';
-import { emailAPI } from '@/lib/api';
+import { analyticsAPI, emailAPI } from '@/lib/api';
 import {
   AreaChart,
   Area,
@@ -40,6 +40,16 @@ interface EmailMetrics {
   bounce_rate: number;
 }
 
+interface DayCounts {
+  total: number;
+  sent: number;
+  delivered: number;
+  opened: number;
+  clicked: number;
+  failed: number;
+  waiting: number;
+}
+
 interface ChartDataPoint {
   date: string;
   sent: number;
@@ -68,6 +78,8 @@ interface EmailHistoryItem {
   template?: {
     name?: string | null;
   } | null;
+  sent_at?: string | null;
+  delivered_at?: string | null;
 }
 
 type TemplateAccumulator = Omit<TemplateStats, 'open_rate' | 'click_rate'>;
@@ -76,6 +88,12 @@ interface PieLabelPayload {
   name?: string;
   percent?: number;
 }
+
+// Quotes text and stops spreadsheets from running a name as a formula.
+const csvCell = (value: string | number) => {
+  const text = String(value);
+  return typeof value === 'number' ? text : `"${(/^[=+\-@]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
+};
 
 export default function AnalyticsPage() {
   const [timeRange, setTimeRange] = useState<'24h' | '7d' | '30d' | '90d'>('30d');
@@ -103,64 +121,49 @@ export default function AnalyticsPage() {
     try {
       setLoading(true);
       
-      // Fetch email history
-      const response = await emailAPI.history();
-      const emails: EmailHistoryItem[] = response.data.data || [];
-
-      // Calculate overall metrics
-      const sent = emails.length;
-      const delivered = emails.filter((email) => email.status === 'delivered' || email.status === 'sent').length;
-      const opened = emails.filter((email) => email.opened_at).length;
-      const clicked = emails.filter((email) => email.clicked_at).length;
-      const failed = emails.filter((email) => email.status === 'failed' || email.status === 'bounced').length;
-      const pending = emails.filter((email) => email.status === 'queued' || email.status === 'pending').length;
+      const days = { '24h': 1, '7d': 7, '30d': 30, '90d': 90 }[timeRange];
+      const [overview, history] = await Promise.all([
+        analyticsAPI.getOverview(days),
+        emailAPI.history({ limit: 1000 }), // template figures use the latest 1,000 emails
+      ]);
+      const { totals, daily } = overview.data.data as {
+        totals: DayCounts;
+        daily: (DayCounts & { day: string })[];
+      };
+      const since = Date.now() - days * 86_400_000;
+      const emails: EmailHistoryItem[] = (history.data.data || []).filter(
+        (email: EmailHistoryItem) => new Date(email.created_at).getTime() >= since
+      );
+      const percent = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);
 
       setMetrics({
-        total_sent: sent,
-        total_delivered: delivered,
-        total_opened: opened,
-        total_clicked: clicked,
-        total_failed: failed,
-        total_pending: pending,
-        delivery_rate: sent > 0 ? (delivered / sent) * 100 : 0,
-        open_rate: delivered > 0 ? (opened / delivered) * 100 : 0,
-        click_rate: opened > 0 ? (clicked / opened) * 100 : 0,
-        bounce_rate: sent > 0 ? (failed / sent) * 100 : 0,
+        total_sent: totals.sent,
+        total_delivered: totals.delivered,
+        total_opened: totals.opened,
+        total_clicked: totals.clicked,
+        total_failed: totals.failed,
+        total_pending: totals.waiting,
+        delivery_rate: percent(totals.delivered, totals.sent),
+        open_rate: percent(totals.opened, totals.sent),
+        click_rate: percent(totals.clicked, totals.sent),
+        bounce_rate: percent(totals.failed, totals.total),
       });
 
-      // Generate chart data based on time range
-      let days = 7;
-      if (timeRange === '24h') days = 1;
-      else if (timeRange === '7d') days = 7;
-      else if (timeRange === '30d') days = 30;
-      else if (timeRange === '90d') days = 90;
+      const byDay = new Map(daily.map((d) => [d.day, d]));
+      const dayKeys = Array.from({ length: days }, (_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - (days - 1 - i));
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      });
+      setEmailData(dayKeys.map((day) => {
+        const d = byDay.get(day);
+        return { date: day, sent: d?.sent ?? 0, delivered: d?.delivered ?? 0, opened: d?.opened ?? 0, clicked: d?.clicked ?? 0 };
+      }));
 
-      const chartDataArr: ChartDataPoint[] = [];
-      for (let i = days - 1; i >= 0; i--) {
-        const date = new Date();
-        date.setDate(date.getDate() - i);
-        const dateStr = date.toISOString().split('T')[0];
-        
-        const dayEmails = emails.filter((email) => {
-          const emailDate = new Date(email.created_at).toISOString().split('T')[0];
-          return emailDate === dateStr;
-        });
-
-        chartDataArr.push({
-          date: timeRange === '24h' ? date.toLocaleTimeString('en-US', { hour: '2-digit' }) : dateStr,
-          sent: dayEmails.length,
-          delivered: dayEmails.filter((email) => email.status === 'delivered' || email.status === 'sent').length,
-          opened: dayEmails.filter((email) => email.opened_at).length,
-          clicked: dayEmails.filter((email) => email.clicked_at).length,
-        });
-      }
-      setEmailData(chartDataArr);
-
-      // Status distribution
       setStatusData([
-        { name: 'Delivered', value: delivered, color: '#22c55e' },
-        { name: 'Failed', value: failed, color: '#ef4444' },
-        { name: 'Pending', value: pending, color: '#f59e0b' },
+        { name: 'Sent', value: totals.sent, color: '#22c55e' },
+        { name: 'Failed', value: totals.failed, color: '#ef4444' },
+        { name: 'Waiting', value: totals.waiting, color: '#f59e0b' },
       ]);
 
       // Template performance
@@ -185,16 +188,17 @@ export default function AnalyticsPage() {
           return;
         }
 
+        if (!email.sent_at) return;
         stats.sent++;
-        if (email.status === 'delivered' || email.status === 'sent') stats.delivered++;
+        if (email.delivered_at) stats.delivered++;
         if (email.opened_at) stats.opened++;
         if (email.clicked_at) stats.clicked++;
       });
 
       const templateStats = Array.from(templateMap.values()).map((template) => ({
         ...template,
-        open_rate: template.delivered > 0 ? (template.opened / template.delivered) * 100 : 0,
-        click_rate: template.opened > 0 ? (template.clicked / template.opened) * 100 : 0,
+        open_rate: template.sent > 0 ? (template.opened / template.sent) * 100 : 0,
+        click_rate: template.sent > 0 ? (template.clicked / template.sent) * 100 : 0,
       }));
       
       setTemplatePerformance(templateStats.sort((a, b) => b.sent - a.sent).slice(0, 10));
@@ -216,9 +220,8 @@ export default function AnalyticsPage() {
     setRefreshing(false);
   };
 
-  const exportData = (format: 'csv' | 'pdf') => {
-    // Generate CSV from metrics and email data
-    if (format === 'csv') {
+  const exportData = () => {
+    {
       const csvContent = [
         ['Metric', 'Value'],
         ['Total Sent', metrics.total_sent],
@@ -231,7 +234,7 @@ export default function AnalyticsPage() {
         [''],
         ['Template', 'Sent', 'Open Rate', 'Click Rate'],
         ...templatePerformance.map(t => [t.template_name, t.sent, `${t.open_rate.toFixed(1)}%`, `${t.click_rate.toFixed(1)}%`])
-      ].map(row => row.join(',')).join('\n');
+      ].map(row => row.map(csvCell).join(',')).join('\n');
 
       const blob = new Blob([csvContent], { type: 'text/csv' });
       const url = window.URL.createObjectURL(blob);
@@ -240,8 +243,6 @@ export default function AnalyticsPage() {
       a.download = `analytics-${new Date().toISOString().split('T')[0]}.csv`;
       a.click();
       window.URL.revokeObjectURL(url);
-    } else {
-      alert('PDF export coming soon!');
     }
   };
 
@@ -271,7 +272,7 @@ export default function AnalyticsPage() {
             </button>
             
             <button
-              onClick={() => exportData('csv')}
+              onClick={() => exportData()}
               className="px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 
                        transition-colors flex items-center gap-2"
             >

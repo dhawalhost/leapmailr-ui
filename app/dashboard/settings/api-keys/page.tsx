@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { api, getAPIErrorMessage } from '@/lib/api';
+import { api, apiBaseURL, getAPIErrorMessage } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import {
   Key,
@@ -47,6 +47,7 @@ export default function APIKeysPage() {
     name: '',
     description: '',
     rate_limit: 100,
+    permissions: ['send'],
   });
 
   const loadAPIKeys = useCallback(async () => {
@@ -77,7 +78,7 @@ export default function APIKeysPage() {
       const generatedKey = response.data.data;
       
       setNewKey(generatedKey);
-      setFormData({ name: '', description: '', rate_limit: 100 });
+      setFormData({ name: '', description: '', rate_limit: 100, permissions: ['send'] });
       setShowForm(false);
       loadAPIKeys();
       
@@ -186,7 +187,7 @@ export default function APIKeysPage() {
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -196,8 +197,8 @@ export default function APIKeysPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">API Keys</h1>
-          <p className="text-gray-600 mt-2">
-            Manage public/private key pairs for SDK and API access
+          <p className="text-muted-foreground mt-2">
+            Keys let your servers send email through LeapMailr
           </p>
         </div>
         <Button onClick={() => setShowForm(!showForm)}>
@@ -208,21 +209,21 @@ export default function APIKeysPage() {
 
       {/* New Key Display (shown after generation) */}
       {newKey && (
-        <Card className="border-green-500 bg-green-50">
+        <Card className="border-primary/40 bg-primary/10">
           <CardHeader>
-            <CardTitle className="text-green-900">New API Key Generated!</CardTitle>
-            <CardDescription className="text-green-800">
+            <CardTitle className="text-foreground">New API Key Generated!</CardTitle>
+            <CardDescription className="text-muted-foreground">
               Save these keys securely. The private key won&apos;t be shown again.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label className="text-green-900">Public Key</Label>
+              <Label className="text-foreground">Public Key</Label>
               <div className="flex gap-2 mt-1">
                 <Input
                   value={newKey.public_key}
                   readOnly
-                  className="font-mono text-sm bg-white"
+                  className="font-mono text-sm"
                 />
                 <Button
                   variant="outline"
@@ -235,12 +236,12 @@ export default function APIKeysPage() {
             </div>
 
             <div>
-              <Label className="text-green-900">Private Key (Secret)</Label>
+              <Label className="text-foreground">Private Key (Secret)</Label>
               <div className="flex gap-2 mt-1">
                 <Input
                   value={newKey.private_key || ''}
                   readOnly
-                  className="font-mono text-sm bg-white"
+                  className="font-mono text-sm"
                 />
                 <Button
                   variant="outline"
@@ -250,8 +251,8 @@ export default function APIKeysPage() {
                   <Copy className="h-4 w-4" />
                 </Button>
               </div>
-              <p className="text-xs text-green-800 mt-2">
-                ⚠️ Store this private key securely. It won&apos;t be displayed again!
+              <p className="text-xs text-muted-foreground mt-2">
+                Store this private key securely. It won&apos;t be displayed again!
               </p>
             </div>
 
@@ -295,6 +296,19 @@ export default function APIKeysPage() {
               </div>
 
               <div>
+                <Label htmlFor="access">Access</Label>
+                <select
+                  id="access"
+                  value={formData.permissions[0]}
+                  onChange={(e) => setFormData({ ...formData, permissions: [e.target.value] })}
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  <option value="send">Send email only</option>
+                  <option value="full">Everything except account security</option>
+                </select>
+              </div>
+
+              <div>
                 <Label htmlFor="rate_limit">Rate Limit (requests/minute)</Label>
                 <Input
                   id="rate_limit"
@@ -324,11 +338,11 @@ export default function APIKeysPage() {
         <CardContent>
           {apiKeys.length === 0 ? (
             <div className="text-center py-12">
-              <Key className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <Key className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-foreground mb-2">
                 No API keys yet
               </h3>
-              <p className="text-gray-600 mb-4">
+              <p className="text-muted-foreground mb-4">
                 Generate your first API key pair to start using the API
               </p>
               <Button onClick={() => setShowForm(true)}>
@@ -341,7 +355,7 @@ export default function APIKeysPage() {
               {apiKeys.map((key) => (
                 <div
                   key={key.id}
-                  className="border rounded-lg p-4 hover:bg-gray-50"
+                  className="border rounded-lg p-4 "
                 >
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1">
@@ -364,16 +378,16 @@ export default function APIKeysPage() {
                         </Badge>
                       </div>
                       {key.description && (
-                        <p className="text-sm text-gray-600 mb-2">{key.description}</p>
+                        <p className="text-sm text-muted-foreground mb-2">{key.description}</p>
                       )}
                     </div>
                   </div>
 
                   <div className="space-y-2 mb-3">
                     <div>
-                      <Label className="text-xs text-gray-500">Public Key</Label>
+                      <Label className="text-xs text-muted-foreground">Public Key</Label>
                       <div className="flex gap-2 items-center">
-                        <code className="text-sm bg-gray-100 px-2 py-1 rounded flex-1 truncate">
+                        <code className="text-sm bg-background px-2 py-1 rounded flex-1 truncate">
                           {key.public_key}
                         </code>
                         <Button
@@ -389,17 +403,17 @@ export default function APIKeysPage() {
 
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mb-4">
                     <div>
-                      <span className="text-gray-500 flex items-center gap-1">
+                      <span className="text-muted-foreground flex items-center gap-1">
                         <TrendingUp className="h-4 w-4" /> Usage
                       </span>
                       <span className="font-medium">{key.usage_count.toLocaleString()} calls</span>
                     </div>
                     <div>
-                      <span className="text-gray-500">Rate Limit</span>
+                      <span className="text-muted-foreground">Rate Limit</span>
                       <span className="font-medium block">{key.rate_limit}/min</span>
                     </div>
                     <div>
-                      <span className="text-gray-500 flex items-center gap-1">
+                      <span className="text-muted-foreground flex items-center gap-1">
                         <Clock className="h-4 w-4" /> Last Used
                       </span>
                       <span className="font-medium block">
@@ -407,7 +421,7 @@ export default function APIKeysPage() {
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-500">Created</span>
+                      <span className="text-muted-foreground">Created</span>
                       <span className="font-medium block">{new Date(key.created_at).toLocaleDateString()}</span>
                     </div>
                   </div>
@@ -458,33 +472,17 @@ export default function APIKeysPage() {
         </CardContent>
       </Card>
 
-      <Card className="bg-blue-50 border-blue-200">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-blue-900">Using Your API Keys</CardTitle>
+          <CardTitle>Send with your key</CardTitle>
+          <CardDescription>Keep the private key on your server. For a website form, use a form key instead.</CardDescription>
         </CardHeader>
-        <CardContent className="text-blue-800 space-y-3">
-          <div>
-            <h4 className="font-medium mb-2">Authentication Methods:</h4>
-            <div className="space-y-2 text-sm">
-              <div className="bg-white p-3 rounded border">
-                <p className="font-medium mb-1">1. SDK Authentication (Recommended)</p>
-                <code className="text-xs">
-                  X-Public-Key: {'{your_public_key}'}<br />
-                  X-Private-Key: {'{your_private_key}'}
-                </code>
-              </div>
-              <div className="bg-white p-3 rounded border">
-                <p className="font-medium mb-1">2. Simple API Key (Legacy)</p>
-                <code className="text-xs">
-                  X-API-Key: {'{your_api_key}'}
-                </code>
-              </div>
-            </div>
-          </div>
-          <p className="text-sm">
-            <strong>Security:</strong> Never share your private key or commit it to version control.
-            Use environment variables to store keys securely.
-          </p>
+        <CardContent>
+          <pre className="overflow-x-auto rounded-lg bg-background p-4 text-xs leading-relaxed">{`curl ${apiBaseURL}/email/send \\
+  -H "Authorization: Bearer YOUR_PRIVATE_KEY" \\
+  -H "Idempotency-Key: order-1234" \\
+  -H "Content-Type: application/json" \\
+  -d '{"template_id": "TEMPLATE_ID", "to_email": "customer@example.com"}'`}</pre>
         </CardContent>
       </Card>
     </div>

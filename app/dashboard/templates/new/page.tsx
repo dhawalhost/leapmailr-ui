@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { getAPIErrorMessage, templateAPI } from '@/lib/api';
+import { findVariables } from '@/lib/template-variables';
 import { useProjectStore } from '@/lib/store';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -43,23 +44,15 @@ export default function NewTemplatePage() {
   const [manualVariables, setManualVariables] = useState<string>('');
 
   // Function to extract variables from template content
-  const extractVariables = (htmlContent: string, textContent: string): string[] => {
-    const combined = htmlContent + ' ' + textContent;
-    const regex = /\{\{\.?(\w+)\}\}/g;
-    const matches = Array.from(combined.matchAll(regex));
-    const variables = [...new Set(matches.map(m => m[1]))]; // Remove duplicates
-    return variables;
-  };
-
   // Auto-detect variables when template content changes
   useEffect(() => {
-    const detected = extractVariables(formData.html_body, formData.text_body);
+    const detected = findVariables(formData.subject, formData.html_body, formData.text_body);
     setDetectedVariables(detected);
     // Auto-populate manual variables field if empty
     if (!manualVariables && detected.length > 0) {
       setManualVariables(detected.join(', '));
     }
-  }, [formData.html_body, formData.text_body, manualVariables]);
+  }, [formData.subject, formData.html_body, formData.text_body, manualVariables]);
 
   const handleSave = async () => {
     try {
@@ -113,14 +106,10 @@ export default function NewTemplatePage() {
               Back to Templates
             </Button>
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary mb-4">
-                <FileText className="h-3.5 w-3.5" />
-                Template authoring
-              </div>
               <h1 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
                 Create New Template
               </h1>
-              <p className="text-gray-300 mt-2 max-w-2xl">Design your custom email template with a cleaner editor surface and faster variable handling.</p>
+              <p className="text-gray-300 mt-2 max-w-2xl">Write the HTML, add variables and preview the result.</p>
             </div>
           </div>
           <div className="flex gap-3">
@@ -301,6 +290,7 @@ export default function NewTemplatePage() {
             <div className="border border-white/10 rounded-3xl p-4 bg-black/20">
               {formData.html_body ? (
                 <iframe
+                  sandbox=""
                   srcDoc={formData.html_body}
                   className="w-full h-96 bg-white rounded-2xl"
                   title="Template Preview"

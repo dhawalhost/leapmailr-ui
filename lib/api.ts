@@ -14,72 +14,60 @@ export const api = axios.create({
 export const getAPIErrorMessage = (error: unknown, fallback: string) =>
   axios.isAxiosError(error) ? error.response?.data?.error || fallback : error instanceof Error ? error.message : fallback;
 
-// Helper function to get cookie value
-function getCookie(name: string): string | null {
-  if (typeof document === 'undefined') return null;
-  const value = `; ${document.cookie}`;
-  const parts = value.split(`; ${name}=`);
-  if (parts.length === 2) return parts.pop()?.split(';').shift() || null;
-  return null;
-}
+// The API may be on another domain, where this page can't read its cookies. So
+// the CSRF token is kept from the sign-in response.
+const CSRF_KEY = 'csrf-token';
+const readCsrf = () => (typeof window === 'undefined' ? null : window.localStorage.getItem(CSRF_KEY));
 
-// Request interceptor to add CSRF protection for cookie-backed sessions.
-api.interceptors.request.use(
-  (config) => {
-    if (typeof window !== 'undefined') {
-      if (config.method && !['get', 'head', 'options'].includes(config.method.toLowerCase())) {
-        const csrfToken = getCookie('csrf_token');
-        if (csrfToken) {
-          config.headers['X-CSRF-Token'] = csrfToken;
-        }
-      }
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
+export const saveSession = (data?: { user?: Parameters<ReturnType<typeof useAuthStore.getState>['setAuth']>[0]; csrf_token?: string }) => {
+  if (data?.csrf_token) window.localStorage.setItem(CSRF_KEY, data.csrf_token);
+  if (data?.user) useAuthStore.getState().setAuth(data.user);
+};
+
+export const endSession = () => {
+  window.localStorage.removeItem(CSRF_KEY);
+  useAuthStore.getState().clearAuth();
+};
+
+api.interceptors.request.use((config) => {
+  if (config.method && !['get', 'head', 'options'].includes(config.method.toLowerCase())) {
+    const token = readCsrf();
+    if (token) config.headers['X-CSRF-Token'] = token;
   }
-);
+  return config;
+});
 
-// Response interceptor to handle token refresh
+// Several requests can fail at once when a session expires. A refresh token
+// works only once, so they all wait for the same refresh.
+let refreshing: Promise<void> | null = null;
+const refreshSession = () => {
+  refreshing ??= axios
+    .post(`${API_BASE_URL}/auth/refresh`, {}, { withCredentials: true })
+    .then((response) => saveSession(response.data?.data))
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+};
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
-
-    if (error.response?.status === 401 && !originalRequest._retry && originalRequest.url !== '/auth/refresh') {
-      originalRequest._retry = true;
-
-      try {
-        if (typeof window !== 'undefined') {
-          const response = await axios.post(
-            `${API_BASE_URL}/auth/refresh`,
-            {},
-            {
-              withCredentials: true,
-              headers: {
-                'Content-Type': 'application/json',
-              },
-            }
-          );
-
-          const user = response.data?.data?.user;
-          if (user) {
-            useAuthStore.getState().setAuth(user);
-          }
-
-          return api(originalRequest);
-        }
-      } catch (refreshError) {
-        if (typeof window !== 'undefined') {
-          useAuthStore.getState().clearAuth();
-          window.location.href = '/login';
-        }
-        return Promise.reject(refreshError);
-      }
+    const request = error.config;
+    const expired = error.response?.status === 401 ||
+      (error.response?.status === 403 && /CSRF/.test(error.response?.data?.error ?? ''));
+    if (typeof window === 'undefined' || !request || !expired || request._retry || request.url?.startsWith('/auth/')) {
+      return Promise.reject(error);
     }
-
-    return Promise.reject(error);
+    request._retry = true;
+    try {
+      await refreshSession();
+    } catch (refreshError) {
+      endSession();
+      window.location.href = '/login';
+      return Promise.reject(refreshError);
+    }
+    return api(request);
   }
 );
 
@@ -91,8 +79,26 @@ export const authAPI = {
   login: (data: { email: string; password: string }) =>
     api.post('/auth/login', data),
   
-  loginMFA: (data: { email: string; password: string; code: string; backup_code?: boolean }) =>
+  loginMFA: (data: { email: string; password: string; code: string }) =>
     api.post('/auth/login-mfa', data),
+
+  loginBackupCode: (data: { email: string; password: string; backup_code: string }) =>
+    api.post('/auth/login-backup-code', data),
+
+  forgotPassword: (email: string) =>
+    api.post('/auth/forgot-password', { email }),
+
+  resetPassword: (token: string, password: string) =>
+    api.post('/auth/reset-password', { token, password }),
+
+  verifyEmail: (token: string) =>
+    api.post('/auth/verify-email', { token }),
+
+  resendVerification: () =>
+    api.post('/auth/resend-verification'),
+
+  changePassword: (old_password: string, new_password: string) =>
+    api.post('/auth/change-password', { old_password, new_password }),
   
   logout: () =>
     api.post('/auth/logout'),
@@ -147,7 +153,20 @@ export const emailAPI = {
   
   getStatus: (id: string) =>
     api.get(`/emails/${id}`),
+
+  cancel: (id: string) =>
+    api.post(`/emails/${id}/cancel`),
 };
+
+// Public form endpoints
+export const formAPI = {
+  list: () => api.get('/forms'),
+  create: (data: unknown) => api.post('/forms', data),
+  update: (id: string, data: unknown) => api.put(`/forms/${id}`, data),
+  delete: (id: string) => api.delete(`/forms/${id}`),
+};
+
+export const apiBaseURL = API_BASE_URL;
 
 // Email Service API
 export const emailServiceAPI = {
@@ -177,6 +196,8 @@ export const emailServiceAPI = {
     reply_to_email?: string;
     is_default?: boolean;
     status?: string;
+    failover_priority?: number;
+    max_per_second?: number;
   }) =>
     api.put(`/email-services/${id}`, data),
   
@@ -251,12 +272,9 @@ export const contactsAPI = {
 
 // Analytics API
 export const analyticsAPI = {
-  getOverview: () =>
-    api.get('/analytics/overview'),
-  
-  getEmailStats: (params?: { start_date?: string; end_date?: string }) =>
-    api.get('/analytics/emails', { params }),
-  
+  getOverview: (days: number) =>
+    api.get('/analytics/overview', { params: { days } }),
+
   // Email tracking analytics
   getEmailAnalytics: (emailId: string) =>
     api.get(`/analytics/email/${emailId}`),
@@ -316,6 +334,6 @@ export const mfaAPI = {
   getStatus: () =>
     api.get('/mfa/status'),
   
-  regenerateBackupCodes: (data: { password: string }) =>
+  regenerateBackupCodes: (data: { password: string; code: string }) =>
     api.post('/mfa/regenerate-backup-codes', data),
 };

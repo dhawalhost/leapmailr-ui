@@ -205,12 +205,8 @@ export default function TemplatesPage() {
         >
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary mb-4">
-                <FileText className="h-3.5 w-3.5" />
-                Template library
-              </div>
               <h1 className="text-3xl md:text-4xl font-bold mb-3 tracking-tight text-foreground">Email Templates</h1>
-              <p className="text-muted-foreground max-w-2xl leading-relaxed">Create, preview, and reuse templates from one focused workspace with a cleaner gallery and faster editing path.</p>
+              <p className="text-muted-foreground max-w-2xl leading-relaxed">Write an email once and reuse it with different details each time.</p>
             </div>
             {activeTab === 'my-templates' && (
               <button
@@ -561,6 +557,7 @@ export default function TemplatesPage() {
                 {previewMode === 'preview' ? (
                   <div className="border border-white/10 rounded-3xl p-4 bg-white/5">
                     <iframe
+                      sandbox=""
                       srcDoc={previewTemplate.html_content || previewTemplate.html_body || ''}
                       className="w-full h-[500px] bg-white rounded-2xl"
                       title="Template Preview"

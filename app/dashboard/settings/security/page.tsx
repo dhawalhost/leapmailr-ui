@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { getAPIErrorMessage, mfaAPI } from '@/lib/api';
+import { ChangePasswordCard } from '@/components/change-password-card';
 import { useToast } from '@/hooks/use-toast';
 import { useAuthStore } from '@/lib/store';
 import {
@@ -50,6 +51,7 @@ export default function SecurityPage() {
   // Backup codes
   const [showBackupCodes, setShowBackupCodes] = useState(false);
   const [regeneratePassword, setRegeneratePassword] = useState('');
+  const [regenerateCode, setRegenerateCode] = useState('');
   const [newBackupCodes, setNewBackupCodes] = useState<string[]>([]);
 
   const loadMFAStatus = useCallback(async () => {
@@ -158,19 +160,20 @@ export default function SecurityPage() {
   };
 
   const handleRegenerateBackupCodes = async () => {
-    if (!regeneratePassword) {
+    if (!regeneratePassword || !regenerateCode) {
       toast({
         title: 'Error',
-        description: 'Please enter your password',
+        description: 'Enter your password and a verification code',
         variant: 'destructive',
       });
       return;
     }
 
     try {
-      const response = await mfaAPI.regenerateBackupCodes({ password: regeneratePassword });
+      const response = await mfaAPI.regenerateBackupCodes({ password: regeneratePassword, code: regenerateCode });
       setNewBackupCodes(response.data.backup_codes);
       setRegeneratePassword('');
+      setRegenerateCode('');
       toast({
         title: 'Success',
         description: 'New backup codes generated',
@@ -503,6 +506,18 @@ export default function SecurityPage() {
                               className="mt-1"
                             />
                           </div>
+                          <div>
+                            <Label htmlFor="regenerate-code">Verification Code</Label>
+                            <Input
+                              id="regenerate-code"
+                              inputMode="numeric"
+                              maxLength={6}
+                              value={regenerateCode}
+                              onChange={(e) => setRegenerateCode(e.target.value.replace(/\D/g, ''))}
+                              placeholder="000000"
+                              className="mt-1"
+                            />
+                          </div>
                           <Button
                             onClick={handleRegenerateBackupCodes}
                             className="w-full"
@@ -656,6 +671,7 @@ export default function SecurityPage() {
             </ul>
           </CardContent>
         </Card>
+        <ChangePasswordCard />
       </div>
     </div>
   );
