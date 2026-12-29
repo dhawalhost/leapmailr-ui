@@ -33,7 +33,7 @@ export default function Home() {
     <>
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
         <Link href="/" className="rounded"><Image src="/assets/leapmailr.svg" alt="LeapMailr" width={120} height={16} className="h-4 w-auto" priority /></Link>
-        <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
+        <nav aria-label="Main" className="-mr-4 flex items-center gap-1 sm:mr-0 sm:gap-2">
           <Button asChild variant="ghost" className="hidden sm:inline-flex"><a href={REPO}>GitHub</a></Button>
           <Button asChild variant="ghost"><Link href="/login">Sign in</Link></Button>
           <Button asChild className="hidden sm:inline-flex"><Link href="/register">Create account</Link></Button>
@@ -81,7 +81,7 @@ export default function Home() {
             <h2 className="text-3xl font-semibold leading-tight">One request from your code</h2>
             <p className="mt-4 max-w-[50ch] text-lg text-muted-foreground">It works from any language that can make an HTTP call. You add or change providers in the dashboard, and your code stays the same.</p>
           </div>
-          <pre className="min-w-0 overflow-x-auto rounded-xl border bg-card p-5 text-sm leading-relaxed">{`curl https://api.leapmailr.dhawalhost.com/api/v1/email/send \\
+          <pre className="min-w-0 overflow-x-auto rounded-xl border bg-card p-5 text-[13px] leading-relaxed">{`curl https://api.leapmailr.dhawalhost.com/api/v1/email/send \\
   -H "Authorization: Bearer YOUR_KEY" \\
   -H "Idempotency-Key: reset-8841" \\
   -H "Content-Type: application/json" \\
@@ -92,13 +92,13 @@ export default function Home() {
   }'`}</pre>
         </section>
 
-        <section className="grid gap-10 border-t py-20 lg:grid-cols-2">
+        <section className="border-t py-20">
           <h2 className="text-3xl font-semibold leading-tight">Also in the box</h2>
-          <dl className="space-y-6">
+          <dl className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-2">
             {extras.map(([title, text]) => (
               <div key={title}>
                 <dt className="text-lg font-semibold">{title}</dt>
-                <dd className="mt-1 text-muted-foreground">{text}</dd>
+                <dd className="mt-1 max-w-[56ch] text-muted-foreground">{text}</dd>
               </div>
             ))}
           </dl>
@@ -106,9 +106,9 @@ export default function Home() {
 
         <section className="grid gap-10 border-t py-20 lg:grid-cols-2">
           <h2 className="text-3xl font-semibold leading-tight">Questions</h2>
-          <div className="divide-y border-y">
+          <div className="divide-y">
             {faqs.map(([question, answer]) => (
-              <details key={question} className="py-4">
+              <details key={question} className="py-4 first:pt-1.5">
                 <summary className="rounded text-lg font-medium">{question}</summary>
                 <p className="mt-2 text-muted-foreground">{answer}</p>
               </details>
