@@ -4,12 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { TextField } from '@/components/field';
+import { GoogleNotice } from '@/components/google-notice';
 import { Modal } from '@/components/modal';
 import { Loading, PageHeader } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { useAction } from '@/hooks/use-action';
 import { useCopy } from '@/hooks/use-copy';
-import { authAPI, endSession, mfaAPI } from '@/lib/api';
+import { authAPI, endSession, googleAPI, mfaAPI } from '@/lib/api';
 import type { MFASetupResponse, MFAStatus } from '@/types/mfa';
 
 const codeInput = { inputMode: 'numeric', autoComplete: 'one-time-code', maxLength: 6, pattern: '[0-9]{6}', required: true, placeholder: '000000' } as const;
@@ -42,6 +43,7 @@ export default function SecurityPage() {
   const act = useAction();
   const copy = useCopy();
   const [status, setStatus] = useState<MFAStatus | null>(null);
+  const [google, setGoogle] = useState<{ enabled: boolean; linked: boolean } | null>(null);
   const [step, setStep] = useState<'setup' | 'disable' | 'codes' | null>(null);
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -50,7 +52,11 @@ export default function SecurityPage() {
   const [change, setChange] = useState({ current: '', next: '' });
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => act(async () => setStatus((await mfaAPI.getStatus()).data), 'Your sign-in settings could not be loaded'), [act]);
+  const load = useCallback(() => act(async () => {
+    const [mfa, linked] = await Promise.all([mfaAPI.getStatus(), googleAPI.status()]);
+    setStatus(mfa.data);
+    setGoogle(linked.data);
+  }, 'Your sign-in settings could not be loaded'), [act]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -99,6 +105,7 @@ export default function SecurityPage() {
 
   return (
     <>
+      <GoogleNotice done="Google is linked. You can sign in with it from now on." />
       <PageHeader title="Password and sign-in" />
       <div className="max-w-xl space-y-10">
         <section>
@@ -118,9 +125,21 @@ export default function SecurityPage() {
           </div>
         </section>
 
+        {google && (google.enabled || google.linked) && (
+          <section className="border-t pt-8">
+            <h2 className="text-lg font-semibold">Sign in with Google is {google.linked ? 'on' : 'off'}</h2>
+            <p className="mt-1 text-muted-foreground">{google.linked ? 'You can sign in with your Google account or your password.' : 'Link your Google account to sign in without typing your password.'}</p>
+            <div className="mt-4">
+              {google.linked
+                ? <Button variant="outline" onClick={async () => { if (await act(() => googleAPI.unlink(), 'Google is still linked', 'Google is no longer linked')) await load(); }}>Unlink Google</Button>
+                : <Button variant="outline" onClick={() => act(async () => window.location.assign((await googleAPI.link()).data.url), 'Google could not be opened')}>Link Google</Button>}
+            </div>
+          </section>
+        )}
+
         <section className="border-t pt-8">
           <h2 className="text-lg font-semibold">Change password</h2>
-          <p className="mt-1 text-muted-foreground">You&apos;ll be signed out on every device.</p>
+          <p className="mt-1 text-muted-foreground">You&apos;ll be signed out on every device.{google?.linked && ' If you signed up with Google and never set a password, sign out and use “Forgot password” to create one.'}</p>
           <form onSubmit={changePassword} className="mt-4 space-y-4">
             <TextField label="Current password" type="password" autoComplete="current-password" required value={change.current} onChange={(e) => setChange({ ...change, current: e.target.value })} />
             <TextField label="New password" type="password" autoComplete="new-password" required minLength={12} hint="At least 12 characters, with upper and lower case letters, a number and a symbol." value={change.next} onChange={(e) => setChange({ ...change, next: e.target.value })} />

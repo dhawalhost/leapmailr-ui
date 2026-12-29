@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AccountPage, FormError } from '@/components/account-page';
 import { TextField } from '@/components/field';
+import { GoogleButton } from '@/components/google-button';
 import { Button } from '@/components/ui/button';
 import { authAPI, getAPIErrorMessage, saveSession } from '@/lib/api';
 
@@ -71,6 +72,7 @@ export default function LoginPage() {
         <FormError>{error}</FormError>
         <Button type="submit" className="w-full" disabled={busy}>{busy ? 'Signing in' : 'Sign in'}</Button>
       </form>
+      <GoogleButton />
       <div className="mt-6 flex justify-between text-[15px]">
         <Link href="/register" className="rounded font-medium text-primary hover:underline">Create an account</Link>
         <Link href="/forgot-password" className="rounded text-muted-foreground hover:text-foreground">Forgot password</Link>

@@ -40,7 +40,7 @@ api.interceptors.request.use((config) => {
 // Several requests can fail at once when a session expires. A refresh token
 // works only once, so they all wait for the same refresh.
 let refreshing: Promise<void> | null = null;
-const refreshSession = () => {
+export const refreshSession = () => {
   refreshing ??= axios
     .post(`${API_BASE_URL}/auth/refresh`, {}, { withCredentials: true })
     .then((response) => saveSession(response.data?.data))
@@ -315,6 +315,25 @@ export const projectAPI = {
   
   setDefault: (id: string) =>
     api.post(`/projects/${id}/default`),
+};
+
+// Signing in with Google
+export const googleAPI = {
+  options: () => api.get('/auth/options'),
+  signInURL: `${API_BASE_URL}/auth/google`,
+  finish: (data: { ticket: string; code: string; backup: boolean }) => api.post('/auth/google/mfa', data),
+  status: () => api.get('/google'),
+  link: () => api.post('/google/link'),
+  unlink: () => api.delete('/google/link'),
+};
+
+// Backups in the customer's own Google Drive
+export const backupAPI = {
+  status: () => api.get('/backups'),
+  connect: () => api.post('/backups/connect'),
+  disconnect: () => api.delete('/backups/connect'),
+  run: () => api.post('/backups'),
+  restore: (id: string) => api.post(`/backups/${id}/restore`),
 };
 
 // MFA API

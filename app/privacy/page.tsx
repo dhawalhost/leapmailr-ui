@@ -12,6 +12,7 @@ const sections: Section[] = [
     body: [
       [
         'Your account: name, email address and a hash of your password. We cannot read the password itself.',
+        'If you use Google to sign in: your name, email address, whether Google has verified it, and the ID of your Google account.',
         'What you add: templates, contacts, forms and the login details for your email providers. Provider logins are encrypted.',
         'Email records: sender, recipient, subject, status, times, and each delivery attempt with any error from the provider.',
         'Email content: encrypted while an email waits to be sent, and deleted from the queue once it is sent, fails or is cancelled. Templates stay until you delete them.',
@@ -42,10 +43,17 @@ const sections: Section[] = [
     ],
   },
   {
-    title: 'Google Drive',
+    title: 'Google user data',
     body: [
-      'Our backup tool signs in to Google Drive to save copies of the LeapMailr database. Only the operator of LeapMailr signs in to it. Customers are never asked for access to their Google account.',
-      'It can only see and change the files it created. It uses that access only to store, check and delete backups, and does not share Google account data with anyone. Its use of information received from Google APIs follows the Google API Services User Data Policy, including the Limited Use requirements.',
+      'Using Google with LeapMailr is optional. We ask for each of these only when you choose it:',
+      [
+        'Sign in with Google: we receive your name, email address, whether the address is verified, and your Google account ID. We use them to create your account and to recognize you when you sign in.',
+        'Google Drive backups: we receive the email address of the Google account, to show you which one is connected, and access to the files LeapMailr creates in that Drive (the drive.file permission). We cannot see your other files. We use this access only to save, list, restore and delete your own LeapMailr backups. A backup holds your projects, email providers, templates, forms, auto-replies and CAPTCHA settings.',
+      ],
+      'We keep your Google account ID while Google is linked, and an encrypted access token while Drive is connected. We never see your Google password. We do not sell Google user data, use it for advertising, use it to train AI models, or let people read it, and we pass it to nobody except our hosting provider, which stores it for us, or where the law requires it.',
+      'You can unlink Google and disconnect Drive in Settings at any time, which deletes the Google ID or the token from our database. You can also remove LeapMailr at myaccount.google.com/connections. Backups in your Drive stay yours until you delete them.',
+      'LeapMailr\'s use and transfer of information received from Google APIs follows the Google API Services User Data Policy, including the Limited Use requirements.',
+      'Separately, we save copies of the whole LeapMailr database to a Google Drive account that we own.',
     ],
   },
   {
