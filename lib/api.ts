@@ -135,9 +135,6 @@ export const templateAPI = {
 
   defaults: (category?: string) =>
     api.get('/templates/defaults', { params: category ? { category } : undefined }),
-
-  categories: () =>
-    api.get('/templates/categories'),
 };
 
 // Email API
@@ -148,7 +145,7 @@ export const emailAPI = {
   sendBulk: (data: unknown) =>
     api.post('/email/send-bulk', data),
   
-  history: (params?: { limit?: number; offset?: number }) =>
+  history: (params?: { limit?: number; offset?: number; status?: string; search?: string }) =>
     api.get('/emails', { params }),
   
   getStatus: (id: string) =>

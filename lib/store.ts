@@ -65,13 +65,11 @@ export const useProjectStore = create<ProjectState>()(
       projects: [],
       isLoading: false,
       setCurrentProject: (project) => set({ currentProject: project }),
-      setProjects: (projects) => {
-        const defaultProject = projects.find(p => p.is_default) || projects[0] || null;
-        set({ 
-          projects, 
-          currentProject: defaultProject 
-        });
-      },
+      setProjects: (projects) => set((state) => ({
+        projects,
+        // Keeps the open project across reloads, with its latest name and color.
+        currentProject: projects.find((p) => p.id === state.currentProject?.id) ?? projects.find((p) => p.is_default) ?? projects[0] ?? null,
+      })),
       setLoading: (loading) => set({ isLoading: loading }),
       clearProjects: () => set({ currentProject: null, projects: [], isLoading: false }),
     }),

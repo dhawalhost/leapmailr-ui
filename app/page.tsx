@@ -1,137 +1,134 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { RelayExample } from '@/components/relay-example';
 import { Button } from '@/components/ui/button';
 
 const REPO = 'https://github.com/dhawalhost/leapmailr';
 
-const log = [
-  { time: '09:14:02', via: 'Main provider', result: 'Connection refused', ok: false },
-  { time: '09:14:02', via: 'Backup provider', result: 'Accepted', ok: true },
+const stops = [
+  { time: '09:14:02', title: 'Your app calls the API', detail: 'The email is saved before you get an answer, so a restart does not lose it.', dot: 'border-input bg-card' },
+  { time: '09:14:02', title: 'Amazon SES could not take it', detail: 'Connection refused', dot: 'border-destructive bg-card' },
+  { time: '09:14:03', title: 'Postmark accepted it as backup', detail: 'Took 0.4 s', dot: 'border-relay bg-relay' },
+  { time: '09:14:09', title: 'Delivered to the inbox provider', detail: 'Reported by the provider, if you add its webhook.', dot: 'border-primary bg-primary' },
 ];
 
-const features = [
-  ['Keep your providers', 'Connect SendGrid, Amazon SES, Mailgun, Gmail or any SMTP server with the account you already have.'],
-  ['Know what happened', 'Every email shows each attempt, which provider was used and the exact error if it was refused.'],
-  ['Retry without doubling up', 'Send the same Idempotency-Key twice and your customer still gets one email.'],
-  ['Survive a restart', 'Emails are saved to Postgres before the API answers, so a deploy or crash does not lose them.'],
-  ['Edit emails without a deploy', 'Templates live in the dashboard, with variables, a preview and earlier versions you can restore.'],
-  ['Forms without a server', 'Paste a few lines of HTML into a static site and submissions arrive in your inbox.'],
+const extras = [
+  ['Templates', 'Change the wording of an email in the dashboard without a deploy, and go back to an earlier version when you need to.'],
+  ['Forms', 'Paste a few lines of HTML into a static site and submissions arrive in your inbox.'],
+  ['Safe retries', 'Send the same Idempotency-Key twice and your customer still gets one email.'],
+  ['Blocked addresses', 'People who unsubscribe and addresses that don’t exist are skipped from then on.'],
 ];
 
 const faqs = [
-  ['Do I still need an email provider?', 'Yes. LeapMailr does not deliver mail itself. It uses your provider accounts, and you pay them directly.'],
-  ['When does it switch providers?', 'When the main one refuses the connection, the login or the sender, or answers that it is busy. If a recipient does not exist, it stops, because another provider would not help.'],
+  ['Do I still need an email provider?', 'Yes, and two if you want a backup. LeapMailr does not deliver mail itself. It uses your provider accounts, and you pay them directly.'],
+  ['When does it switch providers?', 'When one refuses the connection, the login or the sender, or answers that it is busy. If a recipient does not exist, it stops, because another provider would not help.'],
   ['Can someone get the same email twice?', 'If a connection drops at the last moment, nobody can know whether the email went out. LeapMailr marks it as unconfirmed and leaves the decision to you.'],
   ['Where is my data?', 'Here, on our server, with your provider logins encrypted. If you run LeapMailr yourself, everything stays in your own database and only you hold the key.'],
 ];
 
+const link = 'rounded hover:text-foreground';
+
 export default function Home() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border/70">
-        <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <Link href="/"><Image src="/assets/leapmailr.svg" alt="LeapMailr" width={120} height={32} className="h-4 w-auto" /></Link>
-          <div className="flex items-center gap-1 sm:gap-3">
-            <Button asChild variant="ghost" className="hidden sm:inline-flex"><a href={REPO}>GitHub</a></Button>
-            <Button asChild variant="ghost"><Link href="/login">Sign in</Link></Button>
-            <Button asChild><Link href="/register">Create account</Link></Button>
-          </div>
+    <>
+      <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+        <Link href="/" className="rounded"><Image src="/assets/leapmailr.svg" alt="LeapMailr" width={120} height={16} className="h-4 w-auto" priority /></Link>
+        <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
+          <Button asChild variant="ghost" className="hidden sm:inline-flex"><a href={REPO}>GitHub</a></Button>
+          <Button asChild variant="ghost"><Link href="/login">Sign in</Link></Button>
+          <Button asChild className="hidden sm:inline-flex"><Link href="/register">Create account</Link></Button>
         </nav>
       </header>
 
-      <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 lg:grid-cols-[1.1fr_1fr] lg:py-28">
+      <main className="mx-auto max-w-6xl px-5 sm:px-8">
+        <section className="pb-20 pt-12 sm:pt-20">
+          <h1 className="max-w-[22ch] text-balance text-4xl font-semibold leading-[1.08] sm:text-6xl">When your email provider goes down, your email still goes out</h1>
+          <p className="mt-5 max-w-[56ch] text-lg text-muted-foreground sm:text-xl">
+            Connect two or more email accounts you already have. If one can&apos;t take an email, LeapMailr hands it to the next and shows you what happened.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button asChild size="lg"><Link href="/register">Create account</Link></Button>
+            <Button asChild size="lg" variant="outline"><a href={`${REPO}#run-it`}>Run it on your own server</a></Button>
+          </div>
+          <div className="mt-14">
+            <RelayExample />
+            <p className="mt-3 text-sm text-muted-foreground">The dashboard with sample numbers. Amazon SES failed on two days and Postmark sent those emails.</p>
+          </div>
+        </section>
+
+        <section className="grid gap-10 border-t py-20 lg:grid-cols-2">
           <div>
-            <h1 className="text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">Your password resets still arrive when your email provider is down</h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-              LeapMailr sits between your app and your email providers. When one can&apos;t send, it uses the next. Your code doesn&apos;t change.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg"><Link href="/register">Create account</Link></Button>
-              <Button asChild size="lg" variant="outline"><a href={`${REPO}#run-it`}>Run it yourself</a></Button>
-            </div>
-            <p className="mt-4 text-sm text-muted-foreground">Open source under the MIT license.</p>
+            <h2 className="text-3xl font-semibold leading-tight">Every email keeps its route</h2>
+            <p className="mt-4 max-w-[50ch] text-lg text-muted-foreground">When a customer says a password reset never came, open that email and see which providers were tried, when, and what each one answered.</p>
           </div>
-
-          <figure className="rounded-2xl border border-border bg-card p-6">
-            <figcaption className="flex items-baseline justify-between gap-4 border-b border-border pb-4">
-              <span className="font-semibold">Reset your password</span>
-              <span className="text-sm text-primary">Sent</span>
-            </figcaption>
-            <ol className="mt-2 divide-y divide-border/70">
-              {log.map((row) => (
-                <li key={row.via} className="grid grid-cols-[5rem_1fr] gap-x-4 py-4 text-sm">
-                  <span className="font-mono text-muted-foreground">{row.time}</span>
-                  <span>
-                    <span className="block font-medium">{row.via}</span>
-                    <span className={row.ok ? 'text-primary' : 'text-muted-foreground'}>{row.result}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <p className="border-t border-border pt-4 text-sm text-muted-foreground">Example of an email&apos;s delivery log</p>
-          </figure>
-        </section>
-
-        <section id="features" className="border-t border-border/70">
-          <div className="mx-auto max-w-6xl px-6 py-20">
-            <h2 className="max-w-2xl text-3xl font-bold tracking-tight">Built for email that has to arrive</h2>
-            <dl className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-              {features.map(([title, text]) => (
-                <div key={title}>
-                  <dt className="font-semibold">{title}</dt>
-                  <dd className="mt-2 leading-relaxed text-muted-foreground">{text}</dd>
+          <ol>
+            {stops.map((stop, i) => (
+              <li key={stop.title} className="relative flex gap-4 pb-6 last:pb-0">
+                {i < stops.length - 1 && <span aria-hidden className="absolute bottom-0 left-[7px] top-5 w-0.5 bg-border" />}
+                <span aria-hidden className={`relative mt-1 h-4 w-4 shrink-0 rounded-full border-[3px] ${stop.dot}`} />
+                <div className="flex-1">
+                  <p className="font-medium">{stop.title}</p>
+                  <p className="text-muted-foreground">{stop.detail}</p>
                 </div>
-              ))}
-            </dl>
-          </div>
+                <span className="font-narrow tabular-nums text-muted-foreground">{stop.time}</span>
+              </li>
+            ))}
+          </ol>
         </section>
 
-        <section className="border-t border-border/70">
-          <div className="mx-auto grid max-w-6xl gap-10 px-6 py-20 lg:grid-cols-[1fr_1.4fr]">
-            <div>
-              <h2 className="text-3xl font-bold tracking-tight">One request to send</h2>
-              <p className="mt-4 leading-relaxed text-muted-foreground">Use it from any language that can make an HTTP call. Changing or adding a provider happens in the dashboard.</p>
-            </div>
-            <pre className="overflow-x-auto rounded-2xl border border-border bg-card p-6 text-sm leading-relaxed">{`curl https://your-server/api/v1/email/send \\
-  -H "Authorization: Bearer sk_live_..." \\
+        <section className="grid gap-10 border-t py-20 lg:grid-cols-2">
+          <div>
+            <h2 className="text-3xl font-semibold leading-tight">One request from your code</h2>
+            <p className="mt-4 max-w-[50ch] text-lg text-muted-foreground">It works from any language that can make an HTTP call. You add or change providers in the dashboard, and your code stays the same.</p>
+          </div>
+          <pre className="min-w-0 overflow-x-auto rounded-xl border bg-card p-5 text-sm leading-relaxed">{`curl https://api.leapmailr.dhawalhost.com/api/v1/email/send \\
+  -H "Authorization: Bearer YOUR_KEY" \\
   -H "Idempotency-Key: reset-8841" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "template_id": "...",
+    "template_id": "TEMPLATE_ID",
     "to_email": "asha@example.com",
     "template_params": { "name": "Asha" }
   }'`}</pre>
-          </div>
         </section>
 
-        <section id="faq" className="border-t border-border/70">
-          <div className="mx-auto max-w-3xl px-6 py-20">
-            <h2 className="text-3xl font-bold tracking-tight">Questions</h2>
-            <div className="mt-8 divide-y divide-border/70 border-y border-border/70">
-              {faqs.map(([question, answer]) => (
-                <details key={question} className="py-5">
-                  <summary className="cursor-pointer font-medium">{question}</summary>
-                  <p className="mt-3 leading-relaxed text-muted-foreground">{answer}</p>
-                </details>
-              ))}
-            </div>
+        <section className="grid gap-10 border-t py-20 lg:grid-cols-2">
+          <h2 className="text-3xl font-semibold leading-tight">Also in the box</h2>
+          <dl className="space-y-6">
+            {extras.map(([title, text]) => (
+              <div key={title}>
+                <dt className="text-lg font-semibold">{title}</dt>
+                <dd className="mt-1 text-muted-foreground">{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="grid gap-10 border-t py-20 lg:grid-cols-2">
+          <h2 className="text-3xl font-semibold leading-tight">Questions</h2>
+          <div className="divide-y border-y">
+            {faqs.map(([question, answer]) => (
+              <details key={question} className="py-4">
+                <summary className="rounded text-lg font-medium">{question}</summary>
+                <p className="mt-2 text-muted-foreground">{answer}</p>
+              </details>
+            ))}
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-border/70">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-muted-foreground">
-          <Image src="/assets/leapmailr.svg" alt="LeapMailr" width={120} height={32} className="h-3 w-auto" />
-          <div className="flex flex-wrap gap-6">
-            <a href={REPO} className="hover:text-foreground">GitHub</a>
-            <a href={`${REPO}#readme`} className="hover:text-foreground">Documentation</a>
-            <a href={`${REPO}/issues`} className="hover:text-foreground">Report a problem</a>
-            <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
-            <Link href="/terms" className="hover:text-foreground">Terms</Link>
-          </div>
+      <footer className="border-t">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-[15px] text-muted-foreground sm:px-8">
+          <p>Open source under the MIT license</p>
+          <nav aria-label="Footer" className="flex flex-wrap gap-6">
+            <a href={REPO} className={link}>GitHub</a>
+            <a href={`${REPO}#readme`} className={link}>Documentation</a>
+            <a href={`${REPO}/issues`} className={link}>Report a problem</a>
+            <Link href="/privacy" className={link}>Privacy</Link>
+            <Link href="/terms" className={link}>Terms</Link>
+          </nav>
         </div>
       </footer>
-    </div>
+    </>
   );
 }

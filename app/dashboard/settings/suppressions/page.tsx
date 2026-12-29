@@ -1,420 +1,115 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { AreaField, SelectField } from '@/components/field';
+import { Confirm, Modal, type Question } from '@/components/modal';
+import { Empty, Filter, Loading, PageHeader, Pager, rows, SearchBox } from '@/components/page';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { api, getAPIErrorMessage } from '@/lib/api';
+import { useAction } from '@/hooks/use-action';
+import { useDebounced } from '@/hooks/use-debounced';
 import { useToast } from '@/hooks/use-toast';
-import {
-  ShieldAlert,
-  Plus,
-  Trash2,
-  Search,
-  AlertTriangle,
-  Ban,
-  UserX,
-  Upload,
-} from 'lucide-react';
+import { api } from '@/lib/api';
 
 interface Suppression {
   id: string;
   email: string;
-  reason: 'bounce' | 'complaint' | 'unsubscribe' | 'manual';
-  source: 'webhook' | 'manual' | 'api';
-  metadata: string;
+  reason: string;
   created_at: string;
 }
 
-type SuppressionReason = Suppression['reason'];
+const PAGE = 50;
+const reasons = [['bounce', 'Address does not work'], ['complaint', 'Marked as spam'], ['unsubscribe', 'Unsubscribed'], ['manual', 'Added by you']];
+const reasonName = Object.fromEntries(reasons);
 
-export default function SuppressionsPage() {
+export default function BlockedPage() {
+  const act = useAction();
   const { toast } = useToast();
-  const [suppressions, setSuppressions] = useState<Suppression[]>([]);
+  const [list, setList] = useState<Suppression[] | null>(null);
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [showBulkForm, setShowBulkForm] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterReason, setFilterReason] = useState('');
-  const [filterSource, setFilterSource] = useState('');
-  
-  const [formData, setFormData] = useState({
-    email: '',
-    reason: 'manual' as 'bounce' | 'complaint' | 'unsubscribe' | 'manual',
-  });
-  
-  const [bulkEmails, setBulkEmails] = useState('');
-  const [bulkReason, setBulkReason] = useState<'bounce' | 'complaint' | 'unsubscribe' | 'manual'>('manual');
+  const [offset, setOffset] = useState(0);
+  const [text, setText] = useState('');
+  const [reason, setReason] = useState('');
+  const [draft, setDraft] = useState<{ emails: string; reason: string } | null>(null);
+  const [question, setQuestion] = useState<Question | null>(null);
+  const search = useDebounced(text.trim());
 
-  const loadSuppressions = useCallback(async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      if (searchTerm) params.append('search', searchTerm);
-      if (filterReason) params.append('reason', filterReason);
-      if (filterSource) params.append('source', filterSource);
-
-      const response = await api.get(`/suppressions?${params.toString()}`);
-      setSuppressions(response.data.suppressions || []);
-      setTotal(response.data.total || 0);
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to load suppressions'),
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [filterReason, filterSource, searchTerm, toast]);
-
+  const load = useCallback(async () => {
+    const ok = await act(async () => {
+      const { data } = await api.get('/suppressions', { params: { search: search || undefined, reason: reason || undefined, limit: PAGE, offset } });
+      setList(data.suppressions ?? []);
+      setTotal(data.total ?? 0);
+    }, 'Blocked addresses could not be loaded');
+    if (!ok) setList((l) => l ?? []);
+  }, [act, offset, reason, search]);
   useEffect(() => {
-    loadSuppressions();
-  }, [loadSuppressions]);
+    void load();
+  }, [load]);
 
-  const handleAdd = async (e: React.FormEvent) => {
+  const add = async (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      await api.post('/suppressions', formData);
-      toast({
-        title: 'Success',
-        description: 'Email added to suppression list',
-      });
-      setShowAddForm(false);
-      setFormData({ email: '', reason: 'manual' });
-      loadSuppressions();
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to add suppression'),
-        variant: 'destructive',
-      });
-    }
+    if (!draft) return;
+    const emails = draft.emails.split(/[\s,;]+/).filter(Boolean);
+    const ok = await act(async () => {
+      const { data } = await api.post('/suppressions/bulk', { emails, reason: draft.reason });
+      toast({ title: `${data.added} of ${data.total} addresses blocked` });
+    }, 'The addresses were not blocked');
+    if (!ok) return;
+    setDraft(null);
+    await load();
   };
 
-  const handleBulkAdd = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const emails = bulkEmails.split('\n').map(e => e.trim()).filter(e => e);
-    
-    if (emails.length === 0) {
-      toast({
-        title: 'Error',
-        description: 'Please enter at least one email address',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    try {
-      const response = await api.post('/suppressions/bulk', {
-        emails,
-        reason: bulkReason,
-      });
-      toast({
-        title: 'Success',
-        description: `Added ${response.data.added} of ${response.data.total} emails to suppression list`,
-      });
-      setShowBulkForm(false);
-      setBulkEmails('');
-      loadSuppressions();
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to add suppressions'),
-        variant: 'destructive',
-      });
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!confirm('Remove this email from the suppression list? They will be able to receive emails again.')) {
-      return;
-    }
-
-    try {
-      await api.delete(`/suppressions/${id}`);
-      toast({
-        title: 'Success',
-        description: 'Email removed from suppression list',
-      });
-      loadSuppressions();
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: getAPIErrorMessage(error, 'Failed to remove suppression'),
-        variant: 'destructive',
-      });
-    }
-  };
-
-  const getReasonIcon = (reason: string) => {
-    switch (reason) {
-      case 'bounce': return <AlertTriangle className="h-4 w-4" />;
-      case 'complaint': return <Ban className="h-4 w-4" />;
-      case 'unsubscribe': return <UserX className="h-4 w-4" />;
-      default: return <ShieldAlert className="h-4 w-4" />;
-    }
-  };
-
-  const getReasonColor = (reason: string) => {
-    switch (reason) {
-      case 'bounce': return 'bg-orange-100 text-orange-800';
-      case 'complaint': return 'bg-red-100 text-red-800';
-      case 'unsubscribe': return 'bg-blue-100 text-blue-800';
-      default: return 'bg-muted text-muted-foreground';
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
+  const remove = (s: Suppression) => setQuestion({
+    title: `Unblock ${s.email}?`,
+    description: s.reason === 'unsubscribe' || s.reason === 'complaint' ? 'This person asked not to get your email. Only unblock them if they told you they want it again.' : 'LeapMailr will send to this address again.',
+    action: 'Unblock',
+    run: async () => {
+      if (await act(() => api.delete(`/suppressions/${s.id}`), 'The address was not unblocked', 'Address unblocked')) await load();
+    },
+  });
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Suppression List</h1>
-          <p className="text-muted-foreground mt-2">
-            Manage emails that should not receive messages
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setShowBulkForm(!showBulkForm)}>
-            <Upload className="h-4 w-4 mr-2" />
-            Bulk Add
-          </Button>
-          <Button onClick={() => setShowAddForm(!showAddForm)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Email
-          </Button>
-        </div>
+    <>
+      <PageHeader title="Blocked addresses" description="LeapMailr never sends to these. It adds an address when it doesn't exist, when someone unsubscribes, or when they mark your email as spam.">
+        <Button onClick={() => setDraft({ emails: '', reason: 'manual' })}><Plus aria-hidden />Block addresses</Button>
+      </PageHeader>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <SearchBox label="Search addresses" placeholder="Email address" value={text} onChange={(v) => { setText(v); setOffset(0); }} />
+        <Filter label="Reason" value={reason} options={[['', 'Any reason'], ...reasons]} onChange={(v) => { setReason(v); setOffset(0); }} />
       </div>
-
-      {/* Add Single Email Form */}
-      {showAddForm && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Add Email to Suppression List</CardTitle>
-            <CardDescription>
-              This email address will not receive any emails from your account
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleAdd} className="space-y-4">
-              <div>
-                <Label htmlFor="email">Email Address</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="user@example.com"
-                  required
-                />
+      {!list ? <Loading label="Loading addresses" /> : list.length === 0 ? (
+        search || reason ? <Empty title="No addresses match">Try another address or reason.</Empty> : <Empty title="Nobody is blocked" />
+      ) : (
+        <ul className={rows}>
+          {list.map((s) => (
+            <li key={s.id} className="flex items-center gap-4 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{s.email}</p>
+                <p className="text-[15px] text-muted-foreground">{reasonName[s.reason] ?? s.reason}, {new Date(s.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}</p>
               </div>
-
-              <div>
-                <Label htmlFor="reason">Reason</Label>
-                <select
-                  id="reason"
-                  className="w-full mt-1 p-2 border rounded-md"
-                  value={formData.reason}
-                  onChange={(e) => setFormData({ ...formData, reason: e.target.value as SuppressionReason })}
-                >
-                  <option value="manual">Manual</option>
-                  <option value="bounce">Bounce</option>
-                  <option value="complaint">Complaint/Spam</option>
-                  <option value="unsubscribe">Unsubscribe</option>
-                </select>
-              </div>
-
-              <div className="flex gap-2">
-                <Button type="submit">Add to List</Button>
-                <Button type="button" variant="outline" onClick={() => setShowAddForm(false)}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+              <Button variant="outline" size="sm" onClick={() => remove(s)}>Unblock</Button>
+            </li>
+          ))}
+        </ul>
       )}
+      <Pager offset={offset} size={PAGE} total={total} onChange={setOffset} />
+      <p className="mt-6 max-w-[70ch] text-[15px] text-muted-foreground">Providers often report bounces and spam complaints later. To record those too, open a provider, choose Edit, and add its webhook URL in the provider&apos;s own settings.</p>
 
-      {/* Bulk Add Form */}
-      {showBulkForm && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Bulk Add to Suppression List</CardTitle>
-            <CardDescription>
-              Add multiple email addresses (one per line)
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleBulkAdd} className="space-y-4">
-              <div>
-                <Label htmlFor="bulk_emails">Email Addresses</Label>
-                <textarea
-                  id="bulk_emails"
-                  className="w-full mt-1 p-2 border rounded-md min-h-[200px] font-mono text-sm"
-                  value={bulkEmails}
-                  onChange={(e) => setBulkEmails(e.target.value)}
-                  placeholder="user1@example.com&#10;user2@example.com&#10;user3@example.com"
-                  required
-                />
-                <p className="text-sm text-muted-foreground mt-1">
-                  Enter one email address per line
-                </p>
-              </div>
-
-              <div>
-                <Label htmlFor="bulk_reason">Reason</Label>
-                <select
-                  id="bulk_reason"
-                  className="w-full mt-1 p-2 border rounded-md"
-                  value={bulkReason}
-                  onChange={(e) => setBulkReason(e.target.value as SuppressionReason)}
-                >
-                  <option value="manual">Manual</option>
-                  <option value="bounce">Bounce</option>
-                  <option value="complaint">Complaint/Spam</option>
-                  <option value="unsubscribe">Unsubscribe</option>
-                </select>
-              </div>
-
-              <div className="flex gap-2">
-                <Button type="submit">Add All to List</Button>
-                <Button type="button" variant="outline" onClick={() => setShowBulkForm(false)}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+      {draft && (
+        <Modal title="Block addresses" onClose={() => setDraft(null)}>
+          <form onSubmit={add} className="space-y-4">
+            <AreaField label="Email addresses" required hint="One per line." value={draft.emails} onChange={(e) => setDraft({ ...draft, emails: e.target.value })} inputClassName="h-36" />
+            <SelectField label="Reason" value={draft.reason} onChange={(e) => setDraft({ ...draft, reason: e.target.value })}>
+              {[...reasons].reverse().map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </SelectField>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
+              <Button type="submit">Block</Button>
+            </div>
+          </form>
+        </Modal>
       )}
-
-      {/* Filters */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <Label htmlFor="search">Search Email</Label>
-              <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <Input
-                  id="search"
-                  className="pl-10"
-                  placeholder="Search..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div>
-              <Label htmlFor="filter_reason">Filter by Reason</Label>
-              <select
-                id="filter_reason"
-                className="w-full p-2 border rounded-md"
-                value={filterReason}
-                onChange={(e) => setFilterReason(e.target.value)}
-              >
-                <option value="">All Reasons</option>
-                <option value="bounce">Bounce</option>
-                <option value="complaint">Complaint</option>
-                <option value="unsubscribe">Unsubscribe</option>
-                <option value="manual">Manual</option>
-              </select>
-            </div>
-
-            <div>
-              <Label htmlFor="filter_source">Filter by Source</Label>
-              <select
-                id="filter_source"
-                className="w-full p-2 border rounded-md"
-                value={filterSource}
-                onChange={(e) => setFilterSource(e.target.value)}
-              >
-                <option value="">All Sources</option>
-                <option value="webhook">Webhook</option>
-                <option value="manual">Manual</option>
-                <option value="api">API</option>
-              </select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Suppressions List */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Suppressed Emails ({total})</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {suppressions.length === 0 ? (
-            <div className="text-center py-12">
-              <ShieldAlert className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-2">
-                No suppressed emails
-              </h3>
-              <p className="text-muted-foreground">
-                Your suppression list is empty. Emails will be automatically added when bounces or complaints occur.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {suppressions.map((suppression) => (
-                <div
-                  key={suppression.id}
-                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/20"
-                >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3">
-                      <code className="text-lg font-mono">{suppression.email}</code>
-                      <Badge className={getReasonColor(suppression.reason)}>
-                        <span className="flex items-center gap-1">
-                          {getReasonIcon(suppression.reason)}
-                          {suppression.reason}
-                        </span>
-                      </Badge>
-                      <Badge variant="outline" className="text-muted-foreground">
-                        {suppression.source}
-                      </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Added {new Date(suppression.created_at).toLocaleString()}
-                    </p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleDelete(suppression.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>How addresses get here</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm leading-relaxed text-muted-foreground">
-          <p>LeapMailr adds an address when it doesn&apos;t exist, when someone marks your email as spam, or when they unsubscribe.</p>
-          <p>Bounces and complaints reported later need a webhook. Open a service under Email Services, choose Edit, and copy its webhook URL to your provider.</p>
-        </CardContent>
-      </Card>
-    </div>
+      <Confirm question={question} onClose={() => setQuestion(null)} />
+    </>
   );
 }
