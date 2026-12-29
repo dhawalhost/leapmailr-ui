@@ -2,7 +2,10 @@ global:
   nameOverride: ""
   fullnameOverride: ""
 
-  imagePullSecrets: []
+  # The image is private. The backend chart copies this secret from Vault into
+  # the same namespace.
+  imagePullSecrets:
+    - name: ghcr
 
   labels: {}
   annotations: {}
@@ -41,7 +44,7 @@ workloads:
   frontend:
     enabled: true
 
-    replicas: 2
+    replicas: 1
 
     image:
       repository: ghcr.io/dhawalhost/leapmailr-ui
@@ -57,25 +60,25 @@ workloads:
 
     ingress:
       enabled: true
-      className: ""
-      annotations: {}
+      className: nginx
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt-prod
       hosts:
         - host: leapmailr.dhawalhost.com
           paths:
             - path: /
               pathType: Prefix
               servicePort: 3000
-      tls: []
+      tls:
+        - secretName: leapmailr-ui-tls
+          hosts: [leapmailr.dhawalhost.com]
 
     env:
       NODE_ENV: production
 
-    envFrom:
-      - configMapRef:
-          name: leapmailr-frontend-config
-          optional: true
-
-    resources: {}
+    resources:
+      requests: {cpu: 25m, memory: 96Mi}
+      limits: {memory: 512Mi}
 
     livenessProbe:
       httpGet:
