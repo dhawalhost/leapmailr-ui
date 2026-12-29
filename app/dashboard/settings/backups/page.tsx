@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { GoogleNotice } from '@/components/google-notice';
 import { Confirm, type Question } from '@/components/modal';
 import { Empty, Loading, PageHeader, rows } from '@/components/page';
@@ -125,6 +126,7 @@ export default function BackupsPage() {
       <div className="mt-8 max-w-[72ch] space-y-2 text-[15px] text-muted-foreground">
         <p>The 14 newest backups are kept. Contacts, sent emails and API keys are not included. You can export contacts from the Contacts page.</p>
         <p>Provider logins are encrypted in the file, so they can only be restored into this account on this server.</p>
+        <p><Link href="/privacy#google-user-data" className="underline hover:text-foreground">How LeapMailr uses Google data</Link></p>
       </div>
       <Confirm question={question} onClose={() => setQuestion(null)} />
     </>

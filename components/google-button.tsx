@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { googleAPI } from '@/lib/api';
 
 /** Shown only if the server is set up for Google. */
@@ -19,6 +20,7 @@ export function GoogleButton() {
         <Image src="/assets/google-g.png" alt="" width={18} height={18} unoptimized />
         Continue with Google
       </a>
+      <p className="mt-2 text-sm text-muted-foreground">We receive your name and email address. <Link href="/privacy#google-user-data" className="underline hover:text-foreground">Privacy policy</Link></p>
     </>
   );
 }

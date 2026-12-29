@@ -92,6 +92,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               ))}
             </DropdownMenu.RadioGroup>
             <DropdownMenu.Separator className="my-1.5 h-px bg-border" />
+            <DropdownMenu.Item asChild className={item}><Link href="/privacy">Privacy policy</Link></DropdownMenu.Item>
             <DropdownMenu.Item className={item} onSelect={logout}><LogOut className="h-4 w-4" aria-hidden />Sign out</DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>

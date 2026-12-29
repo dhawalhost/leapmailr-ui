@@ -25,6 +25,7 @@ const faqs = [
   ['Do I still need an email provider?', 'Yes, and two if you want a backup. LeapMailr does not deliver mail itself. It uses your provider accounts, and you pay them directly.'],
   ['When does it switch providers?', 'When one refuses the connection, the login or the sender, or answers that it is busy. If a recipient does not exist, it stops, because another provider would not help.'],
   ['Can someone get the same email twice?', 'If a connection drops at the last moment, nobody can know whether the email went out. LeapMailr marks it as unconfirmed and leaves the decision to you.'],
+  ['What does LeapMailr do with my Google account?', 'Nothing unless you connect it. If you sign in with Google, we use your name and email address for your account. If you turn on Drive backups, LeapMailr saves your setup to a folder in your Drive and can only see the files it creates. The privacy policy has the details.'],
   ['Where is my data?', 'Here, on our server, with your provider logins encrypted. If you run LeapMailr yourself, everything stays in your own database and only you hold the key.'],
 ];
 

@@ -25,7 +25,7 @@ export function LegalPage({ title, updated, intro, sections }: { title: string; 
         <p className="mt-3 text-sm text-muted-foreground">Last updated {updated}</p>
         <p className="mt-8 leading-relaxed">{intro}</p>
         {sections.map((section) => (
-          <section key={section.title} className="mt-10">
+          <section key={section.title} id={section.title.toLowerCase().replace(/[^a-z]+/g, '-')} className="mt-10">
             <h2 className="text-xl font-semibold">{section.title}</h2>
             {section.body.map((block, i) =>
               Array.isArray(block) ? (
