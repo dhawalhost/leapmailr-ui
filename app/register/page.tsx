@@ -193,6 +193,12 @@ export default function RegisterPage() {
               )}
             </Button>
 
+            <p className="text-center text-sm text-muted-foreground">
+              By creating an account, you accept the{' '}
+              <Link href="/terms" className="text-primary hover:underline">terms</Link> and{' '}
+              <Link href="/privacy" className="text-primary hover:underline">privacy policy</Link>.
+            </p>
+
             <div className="text-center text-sm text-muted-foreground">
               Already have an account?{' '}
               <Link href="/login" className="text-primary hover:underline font-medium">
@@ -211,29 +217,10 @@ export default function RegisterPage() {
           transition={{ delay: 0.3, duration: 0.7 }}
           className="max-w-lg text-center space-y-6 rounded-[2.5rem] border border-border/70 bg-card/90 p-10 backdrop-blur-2xl shadow-[0_30px_120px_-50px_rgba(0,0,0,0.85)]"
         >
-          <h2 className="text-4xl font-bold tracking-tight text-foreground">Welcome to LeapMailr Pro</h2>
+          <h2 className="text-4xl font-bold tracking-tight text-foreground">Email that gets through</h2>
           <p className="text-lg text-muted-foreground">
-            The most powerful email service platform for developers. Send transactional emails with ease.
+            Connect the email providers you already use. If one is down, LeapMailr sends through the next.
           </p>
-          <div className="grid grid-cols-2 gap-4 pt-8">
-            {[
-              { value: '500+', label: 'Free Emails/Month' },
-              { value: '99.9%', label: 'Uptime SLA' },
-              { value: '<200ms', label: 'API Response' },
-              { value: '24/7', label: 'Support' },
-            ].map((stat, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 + i * 0.1 }}
-                className="p-4 rounded-2xl bg-accent/20 backdrop-blur border border-border/70"
-              >
-                <div className="text-2xl font-bold text-primary">{stat.value}</div>
-                <div className="text-sm text-muted-foreground">{stat.label}</div>
-              </motion.div>
-            ))}
-          </div>
         </motion.div>
       </div>
     </div>

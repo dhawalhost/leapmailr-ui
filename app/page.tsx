@@ -22,7 +22,7 @@ const faqs = [
   ['Do I still need an email provider?', 'Yes. LeapMailr does not deliver mail itself. It uses your provider accounts, and you pay them directly.'],
   ['When does it switch providers?', 'When the main one refuses the connection, the login or the sender, or answers that it is busy. If a recipient does not exist, it stops, because another provider would not help.'],
   ['Can someone get the same email twice?', 'If a connection drops at the last moment, nobody can know whether the email went out. LeapMailr marks it as unconfirmed and leaves the decision to you.'],
-  ['Where is my data?', 'On your own server and in your own database. Provider credentials are encrypted with a key that only you hold.'],
+  ['Where is my data?', 'Here, on our server, with your provider logins encrypted. If you run LeapMailr yourself, everything stays in your own database and only you hold the key.'],
 ];
 
 export default function Home() {
@@ -123,10 +123,12 @@ export default function Home() {
       <footer className="border-t border-border/70">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-muted-foreground">
           <Image src="/assets/leapmailr.svg" alt="LeapMailr" width={120} height={32} className="h-3 w-auto" />
-          <div className="flex gap-6">
+          <div className="flex flex-wrap gap-6">
             <a href={REPO} className="hover:text-foreground">GitHub</a>
             <a href={`${REPO}#readme`} className="hover:text-foreground">Documentation</a>
             <a href={`${REPO}/issues`} className="hover:text-foreground">Report a problem</a>
+            <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link href="/terms" className="hover:text-foreground">Terms</Link>
           </div>
         </div>
       </footer>
