@@ -34,6 +34,8 @@ export interface Question {
   description: string;
   action: string;
   cancel?: string;
+  /** Nothing is lost, so the button isn't red. */
+  safe?: boolean;
   run: () => unknown;
 }
 
@@ -44,7 +46,7 @@ export function Confirm({ question, onClose }: { question: Question | null; onCl
     <Modal title={question.title} description={question.description} onClose={onClose}>
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" onClick={onClose}>{question.cancel ?? 'Cancel'}</Button>
-        <Button variant="destructive" onClick={() => { onClose(); void question.run(); }}>{question.action}</Button>
+        <Button variant={question.safe ? 'default' : 'destructive'} onClick={() => { onClose(); void question.run(); }}>{question.action}</Button>
       </div>
     </Modal>
   );

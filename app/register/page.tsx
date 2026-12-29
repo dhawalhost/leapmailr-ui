@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AccountPage, FormError } from '@/components/account-page';
 import { TextField } from '@/components/field';
+import { GoogleButton } from '@/components/google-button';
 import { Button } from '@/components/ui/button';
 import { authAPI, getAPIErrorMessage, saveSession } from '@/lib/api';
 
@@ -44,6 +45,7 @@ export default function RegisterPage() {
           By creating an account you accept the <Link href="/terms" className="underline hover:text-foreground">terms</Link> and <Link href="/privacy" className="underline hover:text-foreground">privacy policy</Link>.
         </p>
       </form>
+      <GoogleButton />
       <p className="mt-6 text-[15px] text-muted-foreground">Already have an account? <Link href="/login" className="rounded font-medium text-primary hover:underline">Sign in</Link></p>
     </AccountPage>
   );

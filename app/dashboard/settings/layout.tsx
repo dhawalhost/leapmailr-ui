@@ -7,6 +7,7 @@ const tabs = [
   ['API keys', '/dashboard/settings/api-keys'],
   ['Blocked addresses', '/dashboard/settings/suppressions'],
   ['Auto-replies', '/dashboard/settings/auto-reply'],
+  ['Backups', '/dashboard/settings/backups'],
   ['CAPTCHA', '/dashboard/settings/captcha'],
   ['Password and sign-in', '/dashboard/settings/security'],
 ];
