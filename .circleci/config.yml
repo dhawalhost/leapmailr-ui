@@ -25,6 +25,15 @@ jobs:
     executor: node
     steps:
       - checkout
+      - run:
+          name: Check the chart deploys the version it releases
+          command: |
+            set -euo pipefail
+            VERSION="$(awk -F'"' '/^appVersion:/{print $2}' charts/Chart.yaml)"
+            grep -qF "tag: \"v$VERSION\"" charts/values.yaml || {
+              echo "charts/values.yaml must use image tag v$VERSION, the appVersion in charts/Chart.yaml"
+              exit 1
+            }
       - restore_cache:
           keys:
             - npm-v1-{{ checksum "package-lock.json" }}
@@ -47,6 +56,17 @@ jobs:
     executor: node
     steps:
       - checkout
+      - run:
+          name: Check the API address
+          command: |
+            # The address is built into the dashboard, so a wrong one means a new release.
+            case "${NEXT_PUBLIC_API_URL:-}" in
+              *localhost*|*127.0.0.1*) ;;
+              https://*/api/v1) exit 0 ;;
+            esac
+            echo "Set NEXT_PUBLIC_API_URL in the CircleCI project settings to your public API address."
+            echo "It must look like https://api.example.com/api/v1"
+            exit 1
       - run:
           name: Fetch git history & tags
           command: |
@@ -128,7 +148,7 @@ jobs:
             docker buildx build \
               --platform linux/amd64,linux/arm64 \
               --build-arg NODE_VERSION=20 \
-              --build-arg NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-http://localhost:8080/api/v1}" \
+              --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" \
               -t "$IMAGE:$RELEASE_TAG" \
               -t "$IMAGE:sha-$SHORT_SHA" \
               --push \
