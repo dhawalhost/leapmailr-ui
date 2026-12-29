@@ -8,4 +8,4 @@ These manifests are optional helpers if you are managing configuration alongside
 
 Recommended for GitOps: if you later add Secrets, use Sealed Secrets / External Secrets instead of committing a plaintext Secret.
 
-Note: Next.js often bakes `NEXT_PUBLIC_*` variables at build time. If your Docker build already sets `NEXT_PUBLIC_API_URL`, this ConfigMap may be redundant.
+`NEXT_PUBLIC_API_URL` is built into the image, so changing it in this ConfigMap has no effect. Set it in the CircleCI project settings and release a new version. The chart works without the ConfigMap.
