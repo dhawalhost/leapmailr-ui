@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { fillVariables, findVariables } from '@/lib/template-variables';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -73,8 +75,6 @@ export default function SendEmailPage() {
   // Email Form
   const [recipients, setRecipients] = useState<Recipient[]>([{ email: '', name: '' }]);
   const [subject, setSubject] = useState('');
-  const [htmlContent, setHtmlContent] = useState('');
-  const [textContent, setTextContent] = useState('');
   const [parameters, setParameters] = useState<Record<string, string>>({});
   
   // Auto-reply Configuration
@@ -109,7 +109,6 @@ export default function SendEmailPage() {
   const sendAttempt = useRef({ body: '', key: '' });
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  const [showPreview, setShowPreview] = useState(false);
   const [activeTab, setActiveTab] = useState<'compose' | 'auto-reply' | 'schedule'>('compose');
 
   useEffect(() => {
@@ -119,12 +118,10 @@ export default function SendEmailPage() {
   useEffect(() => {
     if (selectedTemplate) {
       setSubject(selectedTemplate.subject);
-      setHtmlContent(selectedTemplate.html_content || selectedTemplate.html_body || '');
-      setTextContent(selectedTemplate.text_content || selectedTemplate.text_body || '');
       
       // Initialize parameters for template variables
       const params: Record<string, string> = {};
-      const vars = parseVariables(selectedTemplate.variables);
+      const vars = variablesOf(selectedTemplate);
       vars.forEach((v) => {
         params[v] = '';
       });
@@ -185,6 +182,12 @@ export default function SendEmailPage() {
     return [];
   };
 
+  // Declared variables plus any the text uses, so none go out empty unnoticed.
+  const variablesOf = (template: Template) => [...new Set([
+    ...parseVariables(template.variables).map((name) => name.replace(/^\./, '')),
+    ...findVariables(template.subject, template.html_content || template.html_body, template.text_content || template.text_body),
+  ])];
+
   const loadData = async () => {
     try {
       setLoading(true);
@@ -230,8 +233,6 @@ export default function SendEmailPage() {
   const clearTemplate = () => {
     setSelectedTemplate(null);
     setSubject('');
-    setHtmlContent('');
-    setTextContent('');
     setParameters({});
     setAutoReplyEnabled(false);
     setAutoReplyTemplate(null);
@@ -313,13 +314,7 @@ export default function SendEmailPage() {
   );
 
   const renderPreview = () => {
-    let content = htmlContent;
-    Object.entries(parameters).forEach(([key, value]) => {
-      // Replace both {{.variable}} and {{variable}} formats for preview
-      content = content.replace(new RegExp(`{{\.${key}}}`, 'g'), value || `[${key}]`);
-      content = content.replace(new RegExp(`{{${key}}}`, 'g'), value || `[${key}]`);
-    });
-    return content;
+    return fillVariables(selectedTemplate?.html_content || selectedTemplate?.html_body || '', parameters);
   };
 
   return (
@@ -334,33 +329,11 @@ export default function SendEmailPage() {
           <div className="max-w-3xl">
             <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3 tracking-tight">Send Email</h1>
             <p className="text-muted-foreground max-w-2xl leading-relaxed">
-              Build a message, preview the output, and keep templates, tracking, scheduling, and auto-replies in one focused flow.
+              Pick a template, fill in the details and send it now or later.
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-3 w-full lg:w-auto">
-            <div className="rounded-2xl border border-border/70 bg-accent/20 px-4 py-3">
-              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Recipients</p>
-              <p className="mt-1 text-lg font-semibold text-foreground">{recipients.filter((recipient) => recipient.email).length}</p>
-            </div>
-            <div className="rounded-2xl border border-border/70 bg-accent/20 px-4 py-3">
-              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Template</p>
-              <p className="mt-1 text-lg font-semibold text-foreground">{selectedTemplate ? 'Ready' : 'None'}</p>
-            </div>
-            <div className="rounded-2xl border border-border/70 bg-accent/20 px-4 py-3">
-              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Tracking</p>
-              <p className="mt-1 text-lg font-semibold text-foreground">{enableTracking ? 'On' : 'Off'}</p>
-            </div>
-          </div>
         </div>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <Button
-            variant="outline"
-            onClick={() => setShowPreview(!showPreview)}
-            className="border-border/70 bg-accent/20 text-foreground hover:bg-accent/40"
-          >
-            {showPreview ? <Code className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}
-            {showPreview ? 'Edit' : 'Preview'}
-          </Button>
+        <div className="mt-5 flex flex-col sm:flex-row sm:items-center gap-3">
           <Button
             onClick={handleSend}
             disabled={sending || recipients.filter(r => r.email).length === 0 || !subject}
@@ -472,17 +445,17 @@ export default function SendEmailPage() {
                 )}
 
                 {/* Template Variables */}
-                {selectedTemplate && parseVariables(selectedTemplate.variables).length > 0 && (
+                {selectedTemplate && variablesOf(selectedTemplate).length > 0 && (
                   <div className="space-y-3 rounded-2xl border border-white/10 bg-black/20 p-4">
                     <div className="flex items-center gap-2 mb-3">
                       <Edit3 className="h-4 w-4 text-[oklch(65%_0.19_145)]" />
                       <Label className="text-white/90 font-semibold">Template Variables</Label>
                       <span className="text-xs text-white/50">
-                        ({parseVariables(selectedTemplate.variables).length} variables)
+                        ({variablesOf(selectedTemplate).length} variables)
                       </span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {parseVariables(selectedTemplate.variables).map((variable) => (
+                      {variablesOf(selectedTemplate).map((variable) => (
                         <div key={variable} className="space-y-2">
                           <Label className="text-sm text-white/70 flex items-center gap-1">
                             <Code className="h-3 w-3" />
@@ -505,7 +478,7 @@ export default function SendEmailPage() {
                 )}
 
                 {/* Info when template has no variables */}
-                {selectedTemplate && parseVariables(selectedTemplate.variables).length === 0 && (
+                {selectedTemplate && variablesOf(selectedTemplate).length === 0 && (
                   <div className="rounded-2xl border border-blue-500/20 bg-blue-500/10 p-3">
                     <p className="text-sm text-blue-300 flex items-center gap-2">
                       <AlertCircle className="h-4 w-4" />
@@ -642,40 +615,26 @@ export default function SendEmailPage() {
                       />
                     </div>
 
-                    {showPreview ? (
-                      <div>
+                    <div>
+                      <div className="flex items-center justify-between">
                         <Label className="text-foreground">Preview</Label>
+                        {selectedTemplate && (
+                          <Link href={`/dashboard/templates/${selectedTemplate.id}/edit`} className="text-sm text-primary hover:underline">
+                            Edit template
+                          </Link>
+                        )}
+                      </div>
+                      {selectedTemplate ? (
                         <iframe
                           title="Email preview"
                           sandbox=""
                           srcDoc={renderPreview()}
-                          className="mt-2 h-96 w-full rounded-3xl border border-border/70 bg-white"
+                          className="mt-2 h-96 w-full rounded-2xl border border-border/70 bg-white"
                         />
-                      </div>
-                    ) : (
-                      <>
-                        <div>
-                          <Label className="text-foreground">HTML Content</Label>
-                          <textarea
-                            value={htmlContent}
-                            onChange={(e) => setHtmlContent(e.target.value)}
-                            placeholder="<p>Enter HTML content...</p>"
-                            rows={12}
-                            className="mt-2 w-full rounded-2xl border border-border/70 bg-accent/20 px-4 py-3 text-foreground font-mono text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary"
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-foreground">Plain Text (Fallback)</Label>
-                          <textarea
-                            value={textContent}
-                            onChange={(e) => setTextContent(e.target.value)}
-                            placeholder="Enter plain text version..."
-                            rows={6}
-                            className="mt-2 w-full rounded-2xl border border-border/70 bg-accent/20 px-4 py-3 text-foreground text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary"
-                          />
-                        </div>
-                      </>
-                    )}
+                      ) : (
+                        <p className="mt-2 text-sm text-muted-foreground">Choose a template to see the email.</p>
+                      )}
+                    </div>
                   </>
                 )}
 
@@ -686,7 +645,7 @@ export default function SendEmailPage() {
                         <Reply className="h-5 w-5 text-primary" />
                         <div>
                           <p className="font-medium text-white">Enable Auto-Reply</p>
-                          <p className="text-sm text-gray-400">Automatically reply when someone responds</p>
+                          <p className="text-sm text-gray-400">Send a second email to the recipient right after this one</p>
                         </div>
                       </div>
                       <button
@@ -1005,7 +964,7 @@ export default function SendEmailPage() {
                 <CardContent className="flex-1 overflow-y-auto p-6">
                   <div className="grid grid-cols-1 gap-3">
                     {filteredTemplates.map((template) => {
-                      const templateVars = parseVariables(template.variables);
+                      const templateVars = variablesOf(template);
                       return (
                         <motion.div
                           key={template.id}

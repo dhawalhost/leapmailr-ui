@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getAPIErrorMessage, templateAPI } from '@/lib/api';
+import { findVariables } from '@/lib/template-variables';
 import { useToast } from '@/hooks/use-toast';
 import {
   ArrowLeft,
@@ -50,14 +51,6 @@ export default function EditTemplatePage() {
   const [manualVariables, setManualVariables] = useState<string>('');
 
   // Function to extract variables from template content
-  const extractVariables = (htmlContent: string, textContent: string): string[] => {
-    const combined = htmlContent + ' ' + textContent;
-    const regex = /\{\{\.?(\w+)\}\}/g;
-    const matches = Array.from(combined.matchAll(regex));
-    const variables = [...new Set(matches.map(m => m[1]))]; // Remove duplicates
-    return variables;
-  };
-
   // Parse existing variables from backend
   const parseVariables = (variables: string | string[] | null | undefined): string[] => {
     if (!variables) return [];
@@ -78,9 +71,9 @@ export default function EditTemplatePage() {
 
   // Auto-detect variables when template content changes
   useEffect(() => {
-    const detected = extractVariables(formData.html_body, formData.text_body);
+    const detected = findVariables(formData.subject, formData.html_body, formData.text_body);
     setDetectedVariables(detected);
-  }, [formData.html_body, formData.text_body]);
+  }, [formData.subject, formData.html_body, formData.text_body]);
 
   const loadTemplate = useCallback(async () => {
     try {
