@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { CheckField, SelectField, TextField } from '@/components/field';
 import { Confirm, Modal, type Question } from '@/components/modal';
@@ -25,9 +26,10 @@ interface Form {
   collect_contacts: boolean;
   is_active: boolean;
   submission_count: number;
+  keep_days: number;
 }
 
-const blank = { id: '', name: '', to_email: '', template_id: '', captcha_config_id: '', domains: '', collect_contacts: false, is_active: true };
+const blank = { id: '', name: '', to_email: '', template_id: '', captcha_config_id: '', domains: '', collect_contacts: false, is_active: true, keep_days: 365 };
 type Draft = typeof blank;
 
 const snippet = (form: Form) => `<form action="${apiBaseURL}/f/${form.form_key}" method="post">
@@ -75,6 +77,7 @@ export default function FormsPage() {
       allowed_domains: draft.domains.split(/[\s,]+/).filter(Boolean),
       collect_contacts: draft.collect_contacts,
       is_active: draft.is_active,
+      keep_days: draft.keep_days,
     };
     if (!(await act(() => (existing ? formAPI.update(existing.id, body) : formAPI.create(body)), 'The form was not saved', 'Form saved'))) return;
     setDraft(null);
@@ -83,7 +86,7 @@ export default function FormsPage() {
 
   const remove = (form: Form) => setQuestion({
     title: `Delete ${form.name}?`,
-    description: 'The form on your website will stop working straight away.',
+    description: 'The form on your website will stop working straight away, and its messages are deleted from your inbox.',
     action: 'Delete form',
     run: async () => {
       if (await act(() => formAPI.delete(form.id), `${form.name} was not deleted`, `${form.name} was deleted`)) await load();
@@ -92,7 +95,7 @@ export default function FormsPage() {
 
   const edit = (form: Form) => setDraft({
     id: form.id, name: form.name, to_email: form.to_email, template_id: form.template_id ?? '', captcha_config_id: form.captcha_config_id ?? '',
-    domains: (form.allowed_domains ?? []).join(', '), collect_contacts: form.collect_contacts, is_active: form.is_active,
+    domains: (form.allowed_domains ?? []).join(', '), collect_contacts: form.collect_contacts, is_active: form.is_active, keep_days: form.keep_days,
   });
 
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
@@ -120,6 +123,7 @@ export default function FormsPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-1">
+                  {form.submission_count > 0 && <Button variant="outline" size="sm" asChild><Link href={`/dashboard/inbox?form=${form.id}`}>Messages</Link></Button>}
                   <Button variant="outline" size="sm" onClick={() => copy(snippet(form), 'HTML')}>Copy HTML</Button>
                   <Button variant="outline" size="sm" onClick={() => edit(form)}>Edit</Button>
                   <RowMenu label={`More for ${form.name}`} items={[{ name: 'Delete', danger: true, run: () => remove(form) }]} />
@@ -150,6 +154,9 @@ export default function FormsPage() {
                 {captchas.map((c) => <option key={c.id} value={c.id}>{c.provider === 'hcaptcha' ? 'hCaptcha' : 'reCAPTCHA'} ({c.site_key.slice(0, 8)}…)</option>)}
               </SelectField>
             </div>
+            <SelectField label="Keep messages in your inbox for" value={draft.keep_days} onChange={(e) => set({ keep_days: Number(e.target.value) })}>
+              {[...new Set([30, 90, 365, 0, draft.keep_days])].map((d) => <option key={d} value={d}>{d === 365 ? 'One year' : d === 0 ? 'Until I delete them' : `${d} days`}</option>)}
+            </SelectField>
             <CheckField label="Save people as contacts" checked={draft.collect_contacts} onChange={(e) => set({ collect_contacts: e.target.checked })} />
             <CheckField label="Accept submissions" checked={draft.is_active} onChange={(e) => set({ is_active: e.target.checked })} />
             <div className="flex justify-end gap-2 pt-2">

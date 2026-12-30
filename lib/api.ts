@@ -163,6 +163,20 @@ export const formAPI = {
   delete: (id: string) => api.delete(`/forms/${id}`),
 };
 
+// Messages people sent through forms
+type InboxQuery = { form_id?: string; view?: string; search?: string; limit?: number; offset?: number };
+export const inboxAPI = {
+  list: (params: InboxQuery) => api.get('/submissions', { params }),
+  export: (params: InboxQuery) => api.get('/submissions/export', { params, responseType: 'blob' }),
+  change: (ids: string[], action: string) => api.patch('/submissions', { ids, action }),
+  resend: (id: string) => api.post(`/submissions/${id}/send`),
+};
+
+export const alertAPI = {
+  dismiss: (id: string) => api.post(`/alerts/${id}/dismiss`),
+  setEmail: (email: boolean) => api.put('/alerts/settings', { email }),
+};
+
 export const apiBaseURL = API_BASE_URL;
 
 // Email Service API

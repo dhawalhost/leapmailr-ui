@@ -14,7 +14,7 @@ const stops = [
 
 const extras = [
   ['Templates', 'Change the wording of an email in the dashboard without a deploy, and go back to an earlier version when you need to.'],
-  ['Forms', 'Paste a few lines of HTML into a static site and submissions arrive in your inbox.'],
+  ['Forms', 'Paste a few lines of HTML into a static site. Every message is saved in your LeapMailr inbox and emailed to you, so a mail outage never loses one.'],
   ['Safe retries', 'Send the same Idempotency-Key twice and your customer still gets one email.'],
   ['Two-step sign-in', 'Protect your account with a code from your phone, also when you sign in with Google.'],
   ['Backups you own', 'Save your providers, templates and forms to your own Google Drive every day, and bring back anything you delete by mistake.'],

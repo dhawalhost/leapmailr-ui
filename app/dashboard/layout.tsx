@@ -7,17 +7,19 @@ import { usePathname, useRouter } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useTheme } from 'next-themes';
-import { BarChart3, ChevronsUpDown, ClipboardList, FileText, Inbox, LayoutGrid, LogOut, Menu, Monitor, Moon, Route, Send, Settings, Sun, Users, X } from 'lucide-react';
+import { BarChart3, ChevronsUpDown, ClipboardList, FileText, Inbox, LayoutGrid, LogOut, Mail, Menu, Monitor, Moon, Route, Send, Settings, Sun, Users, X } from 'lucide-react';
 import { ProjectSwitcher } from '@/components/project-switcher';
 import { Button } from '@/components/ui/button';
 import { VerifyEmailBanner } from '@/components/verify-email-banner';
 import { useHydrated } from '@/hooks/use-hydrated';
 import { authAPI, endSession } from '@/lib/api';
+import { useAttention } from '@/lib/attention';
 import { useAuthStore } from '@/lib/store';
 
 const navigation = [
   { name: 'Overview', href: '/dashboard', icon: LayoutGrid },
-  { name: 'Emails', href: '/dashboard/emails', icon: Inbox },
+  { name: 'Inbox', href: '/dashboard/inbox', icon: Inbox },
+  { name: 'Emails', href: '/dashboard/emails', icon: Mail },
   { name: 'Providers', href: '/dashboard/services', icon: Route },
   { name: 'Templates', href: '/dashboard/templates', icon: FileText },
   { name: 'Forms', href: '/dashboard/forms', icon: ClipboardList },
@@ -37,6 +39,8 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const { theme, setTheme } = useTheme();
+  const { alerts, unread } = useAttention();
+  const broken = alerts.some((a) => a.kind === 'provider');
 
   const logout = async () => {
     try {
@@ -71,6 +75,8 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           >
             <Icon className={`h-[18px] w-[18px] ${active(href) ? 'text-primary' : ''}`} strokeWidth={1.75} aria-hidden />
             {name}
+            {name === 'Inbox' && unread > 0 && <span className="ml-auto text-sm font-semibold tabular-nums text-foreground">{unread > 99 ? '99+' : unread}<span className="sr-only"> unread</span></span>}
+            {name === 'Providers' && broken && <span className="ml-auto h-2 w-2 rounded-full bg-destructive"><span className="sr-only">Needs attention</span></span>}
           </Link>
         ))}
       </nav>
@@ -110,6 +116,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     if (hydrated && !isAuthenticated) router.push('/login');
   }, [isAuthenticated, hydrated, router]);
+
+  // Checked on every page change, and each minute while the tab is visible.
+  const refresh = useAttention((state) => state.load);
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!hydrated || !isAuthenticated) return;
+    void refresh();
+    const timer = setInterval(() => document.visibilityState === 'visible' && void refresh(), 60_000);
+    return () => clearInterval(timer);
+  }, [hydrated, isAuthenticated, pathname, refresh]);
 
   if (!hydrated || !isAuthenticated) return null;
 
