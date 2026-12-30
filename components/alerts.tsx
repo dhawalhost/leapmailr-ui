@@ -6,10 +6,16 @@ import { shortTime } from '@/components/email-status';
 import { Button } from '@/components/ui/button';
 import { useAction } from '@/hooks/use-action';
 import { alertAPI } from '@/lib/api';
-import { useAttention } from '@/lib/attention';
+import { useAttention, type Alert } from '@/lib/attention';
 
-/** Providers and forms that stopped delivering. */
-export function Alerts({ kind }: { kind?: 'provider' | 'form' }) {
+const fix: Record<Alert['kind'], [href: string, label: string]> = {
+  provider: ['/dashboard/services', 'Check your providers'],
+  form: ['/dashboard/inbox', 'Open your inbox'],
+  forward: ['/dashboard/forms', 'See your forms'],
+};
+
+/** Providers, forms and connected apps that stopped delivering. */
+export function Alerts({ kind }: { kind?: Alert['kind'] }) {
   const { alerts, load } = useAttention();
   const act = useAction();
   const shown = alerts.filter((a) => !kind || a.kind === kind);
@@ -28,7 +34,7 @@ export function Alerts({ kind }: { kind?: 'provider' | 'form' }) {
             <p className="font-semibold">{a.title}</p>
             <p className="break-words text-[15px] text-muted-foreground">{a.message}</p>
             <p className="mt-1 flex flex-wrap gap-x-3 text-[15px]">
-              {kind !== a.kind && <Link href={a.kind === 'provider' ? '/dashboard/services' : '/dashboard/inbox'} className="rounded font-medium text-primary hover:underline">{a.kind === 'provider' ? 'Check your providers' : 'Open your inbox'}</Link>}
+              {kind !== a.kind && <Link href={fix[a.kind][0]} className="rounded font-medium text-primary hover:underline">{fix[a.kind][1]}</Link>}
               <span className="text-muted-foreground">Since {shortTime(a.created_at)}</span>
             </p>
           </div>

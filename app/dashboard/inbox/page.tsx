@@ -31,6 +31,7 @@ interface Message {
   read_at: string | null;
   spam_at: string | null;
   created_at: string;
+  forwards?: { id: string; name: string; status: string; error: string }[];
 }
 
 const longText = ['message', 'comments', 'comment', 'question', 'enquiry', 'inquiry', 'details', 'body', 'text'];
@@ -121,6 +122,12 @@ function Inbox() {
     await load();
   };
 
+  const forward = async (m: Message) => {
+    if (!(await act(() => inboxAPI.forward(m.id), 'The message was not sent', 'Sending it again'))) return;
+    setTimeout(() => void Promise.all([load(), refreshCounts()]), 2500);
+    await load();
+  };
+
   const download = () => act(async () => {
     const { data } = await inboxAPI.export({ form_id: form || undefined, view: view || undefined, search: search || undefined });
     const url = URL.createObjectURL(new Blob([data], { type: 'text/csv' }));
@@ -177,6 +184,7 @@ function Inbox() {
                       <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
                         {m.form_name}
                         {failed && <span className="text-destructive">Not emailed to you</span>}
+                        {m.forwards?.filter((f) => f.status === 'failed').map((f) => <span key={f.id} className="text-destructive">Not sent to {f.name}</span>)}
                       </span>
                     </button>
                   </li>
@@ -186,7 +194,7 @@ function Inbox() {
             <Pager offset={offset} size={PAGE} total={total} onChange={(o) => { setOffset(o); setOpenID(''); }} />
           </div>
 
-          {open ? <Reader key={open.id} message={open} onBack={() => setOpenID('')} onChange={change} onDelete={remove} onResend={resend} /> : (
+          {open ? <Reader key={open.id} message={open} onBack={() => setOpenID('')} onChange={change} onDelete={remove} onResend={resend} onForward={forward} /> : (
             <p className="hidden rounded-xl border border-dashed border-input py-24 text-center text-muted-foreground lg:block">Choose a message to read it</p>
           )}
         </div>
@@ -196,16 +204,19 @@ function Inbox() {
   );
 }
 
-function Reader({ message: m, onBack, onChange, onDelete, onResend }: {
+function Reader({ message: m, onBack, onChange, onDelete, onResend, onForward }: {
   message: Message;
   onBack: () => void;
   onChange: (m: Message, action: string, done: string) => void;
   onDelete: (m: Message) => void;
   onResend: (m: Message) => void;
+  onForward: (m: Message) => void;
 }) {
   const body = bodyOf(m.fields);
   const rest = Object.entries(m.fields).filter(([k, v]) => k !== body.key && String(v) !== m.name && String(v) !== m.email && v !== '').sort(([a], [b]) => a.localeCompare(b));
   const reason = m.problem || (['failed', 'bounced'].includes(m.email_status) ? m.email_error || 'No reason given' : '');
+
+  const forwards = m.forwards ?? [];
 
   return (
     <article aria-label={`Message from ${who(m)}`} className="lg:sticky lg:top-8">
@@ -255,6 +266,13 @@ function Reader({ message: m, onBack, onChange, onDelete, onResend }: {
               {m.email_id && m.email_status && <Link href={`/dashboard/emails/${m.email_id}`} className="rounded font-medium text-primary hover:underline">See its route</Link>}
             </p>
           )}
+          {forwards.map((f) => (
+            <div key={f.id} className="mt-2">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="break-words text-muted-foreground">Copy to {f.name}</span><EmailStatus status={f.status} /></p>
+              {f.error && <p className="break-words text-muted-foreground">{f.error}</p>}
+            </div>
+          ))}
+          {forwards.some((f) => f.status === 'failed') && <Button size="sm" variant="outline" className="mt-3" onClick={() => onForward(m)}>Send to {forwards.filter((f) => f.status === 'failed').map((f) => f.name).join(' and ')} again</Button>}
         </footer>
       </div>
     </article>
