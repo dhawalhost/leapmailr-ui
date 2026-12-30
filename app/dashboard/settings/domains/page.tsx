@@ -78,7 +78,7 @@ export default function DomainsPage() {
       <Alerts kind="sender" />
 
       {!domains ? <Loading label="Loading domains" /> : domains.length === 0 ? (
-        <Empty title="No domains yet"><p>Add the domain in your sender address, such as yourcompany.com.</p></Empty>
+        <Empty title="No domains yet"><p>If one of your providers needs a domain verified, it shows up here by itself.</p></Empty>
       ) : (
         <ul className={rows}>
           {domains.map((d) => {
@@ -104,7 +104,7 @@ export default function DomainsPage() {
         </ul>
       )}
       <p className="mt-6 max-w-[70ch] text-[15px] text-muted-foreground">
-        Sending from a Gmail, Outlook or other personal address? You don&apos;t need to add anything here. It works with a provider that signs in to that company&apos;s own server with the same address.
+        SendGrid, Amazon SES, Postmark and Resend check your domain themselves, so you don&apos;t need a record here for them. Personal addresses, such as Gmail, don&apos;t need one either. They work with a provider that signs in to that company&apos;s own server with the same address.
       </p>
 
       {draft !== null && (
