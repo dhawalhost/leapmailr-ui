@@ -96,6 +96,7 @@ const sections: Section[] = [
         'Our hosting provider runs the server and database.',
         'Cloudflare carries traffic to this website.',
         'Google Drive holds copies of our database backups in an account we control.',
+        'If you add a domain to send from, we look up its public DNS records to check that it is yours.',
         'If you connect Slack, Discord or another web address to a form, we send that form\'s messages there.',
         'If you turn on CAPTCHA for a form, the CAPTCHA provider you pick checks its visitors.',
       ],

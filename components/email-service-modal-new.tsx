@@ -23,6 +23,13 @@ interface Provider {
   fields: { key: string; label: string; type: string; required: boolean; placeholder?: string; description?: string; default?: string }[];
 }
 
+/** What has to be true of the sender address with this provider. */
+function senderHint({ name, host }: Provider) {
+  if (/sendgrid\.net$|amazonaws\.com$|postmarkapp\.com$|resend\.com$/.test(host)) return `It has to be verified in ${name}.`;
+  if (/gmail|outlook|office365|yahoo|smtp\.mail\.me|aol|zoho|fastmail|gmx|yandex/.test(host)) return 'The address you sign in with, or one at a domain you own.';
+  return "At a domain you own. You'll verify it in Settings.";
+}
+
 export function EmailServiceModalNew({ onClose, onSaved }: { onClose: () => void; onSaved: () => unknown }) {
   const [providers, setProviders] = useState<Provider[] | null>(null);
   const [search, setSearch] = useState('');
@@ -96,7 +103,7 @@ export function EmailServiceModalNew({ onClose, onSaved }: { onClose: () => void
         <fieldset className="space-y-4">
           <legend className="font-semibold">What people see</legend>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Sender address" type="email" required placeholder="hello@yourdomain.com" value={sender.from_email} onChange={(e) => setSender({ ...sender, from_email: e.target.value })} />
+            <TextField label="Sender address" type="email" required hint={senderHint(picked)} placeholder="hello@yourdomain.com" value={sender.from_email} onChange={(e) => setSender({ ...sender, from_email: e.target.value })} />
             <TextField label="Sender name" placeholder="Your company" value={sender.from_name} onChange={(e) => setSender({ ...sender, from_name: e.target.value })} />
           </div>
           <TextField label="Replies go to (optional)" type="email" placeholder={sender.from_email || 'support@yourdomain.com'} value={sender.reply_to_email} onChange={(e) => setSender({ ...sender, reply_to_email: e.target.value })} />

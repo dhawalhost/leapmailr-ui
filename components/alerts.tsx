@@ -12,6 +12,7 @@ const fix: Record<Alert['kind'], [href: string, label: string]> = {
   provider: ['/dashboard/services', 'Check your providers'],
   form: ['/dashboard/inbox', 'Open your inbox'],
   forward: ['/dashboard/forms', 'See your forms'],
+  sender: ['/dashboard/settings/domains', 'See your domains'],
 };
 
 /** Providers, forms and connected apps that stopped delivering. */
