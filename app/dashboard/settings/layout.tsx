@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 
 const tabs = [
   ['API keys', '/dashboard/settings/api-keys'],
+  ['Alerts', '/dashboard/settings/alerts'],
   ['Blocked addresses', '/dashboard/settings/suppressions'],
   ['Auto-replies', '/dashboard/settings/auto-reply'],
   ['Backups', '/dashboard/settings/backups'],

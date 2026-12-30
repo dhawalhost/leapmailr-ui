@@ -36,6 +36,7 @@ const sections: Section[] = [
         'To create your account, sign you in and keep the account secure.',
         'To send your emails through the providers you connect, retry failed ones and show you what happened to each.',
         'To run your templates, forms, contacts, auto-replies and backups.',
+        'To warn you when a provider or form stops delivering.',
         'To send you emails about your account, such as confirming your address or resetting your password.',
         'To stop abuse, find faults and fix them.',
         'To answer you when you write to us.',
@@ -113,6 +114,7 @@ const sections: Section[] = [
     body: [
       [
         'Account data, templates, contacts, forms and provider logins stay while your account is open. You can delete templates, contacts, forms and provider logins in the dashboard at any time.',
+        'Messages sent through a form stay in the inbox of the account that owns the form for one year, unless its owner picks another period or deletes them. Messages marked as spam are deleted after 30 days.',
         'The content of an email is encrypted while it waits to be sent, and deleted from the queue once it is sent, fails or is cancelled.',
         'To have your whole account deleted, write to us from its email address.',
         'Deleted data can remain in backups for up to 60 days.',

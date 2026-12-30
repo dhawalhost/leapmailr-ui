@@ -46,7 +46,7 @@ export function Route({ attempts, status }: { attempts: Attempt[]; status: strin
     return <span className="text-muted-foreground">{waiting ? 'Not tried yet' : 'Not recorded'}</span>;
   }
   const moved = attempts.some((a) => a.service_name !== last.service_name);
-  const label = attempts.map((a) => `${a.service_name}: ${a.outcome === 'sent' ? 'accepted' : 'failed'}`).join(', then ');
+  const label = attempts.map((a) => `${a.service_name}: ${a.outcome === 'sent' ? 'accepted' : a.outcome === 'skipped' ? 'passed over' : 'failed'}`).join(', then ');
   return (
     <span className="inline-flex items-center gap-2 whitespace-nowrap" title={label}>
       <span aria-hidden className="flex items-center">

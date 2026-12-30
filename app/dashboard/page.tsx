@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Alerts } from '@/components/alerts';
 import { EmailTable, type EmailRow } from '@/components/email-table';
 import { Loading, Segmented } from '@/components/page';
 import { lastDays, RelayBoard, relayHeadline } from '@/components/relay-board';
@@ -58,6 +59,8 @@ export default function OverviewPage() {
   ];
 
   return (
+    <>
+    <Alerts />
     <div className="space-y-10">
       <SetupChecklist setup={setup} />
 
@@ -94,5 +97,6 @@ export default function OverviewPage() {
         <EmailTable emails={latest} />
       </section>}
     </div>
+    </>
   );
 }

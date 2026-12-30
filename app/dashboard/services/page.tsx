@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { EditEmailServiceModal } from '@/components/edit-email-service-modal';
 import { EmailServiceModalNew } from '@/components/email-service-modal-new';
 import { Confirm, type Question } from '@/components/modal';
+import { Alerts } from '@/components/alerts';
 import { Empty, Loading, PageHeader, rows } from '@/components/page';
 import { ProviderLogo } from '@/components/provider-logo';
 import { RowMenu } from '@/components/row-menu';
@@ -81,6 +82,7 @@ export default function ProvidersPage() {
       <PageHeader title="Providers" description="LeapMailr tries these from the top. If one can't take an email, the next one gets it.">
         <Button onClick={() => setCreating(true)}><Plus aria-hidden />Add provider</Button>
       </PageHeader>
+      <Alerts kind="provider" />
 
       {!services ? <Loading label="Loading providers" /> : all.length === 0 ? (
         <Empty title="No providers yet">

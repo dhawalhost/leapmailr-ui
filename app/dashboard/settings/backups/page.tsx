@@ -124,7 +124,7 @@ export default function BackupsPage() {
       )}
 
       <div className="mt-8 max-w-[72ch] space-y-2 text-[15px] text-muted-foreground">
-        <p>The 14 newest backups are kept. Contacts, sent emails and API keys are not included. You can export contacts from the Contacts page.</p>
+        <p>The 14 newest backups are kept. Contacts, inbox messages, sent emails and API keys are not included. You can export contacts and messages from their own pages.</p>
         <p>Provider logins are encrypted in the file, so they can only be restored into this account on this server.</p>
         <p><Link href="/privacy#google-user-data" className="underline hover:text-foreground">How LeapMailr uses Google data</Link></p>
       </div>

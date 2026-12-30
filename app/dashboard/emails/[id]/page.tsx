@@ -43,6 +43,7 @@ const notes: Record<string, string> = {
 const outcomes: Record<string, string> = {
   sent: 'accepted it',
   provider_error: 'could not take it',
+  skipped: 'was passed over',
   rejected: 'refused it',
   unconfirmed: 'did not confirm',
 };
