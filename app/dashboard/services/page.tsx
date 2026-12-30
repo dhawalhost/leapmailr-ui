@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { EditEmailServiceModal } from '@/components/edit-email-service-modal';
 import { EmailServiceModalNew } from '@/components/email-service-modal-new';
@@ -63,6 +64,11 @@ export default function ProvidersPage() {
         <p className="truncate text-[15px] text-muted-foreground">
           {PROVIDER_METADATA[s.provider]?.name ?? s.provider}{s.config_preview?.host ? ` at ${s.config_preview.host}` : ''}, sends as {s.from_email}
         </p>
+        {s.sender_problem && (
+          <p className="mt-1 break-words text-sm text-destructive">
+            Can&apos;t send yet. {s.sender_problem}{s.sender_problem.includes('not verified') && <> <Link href="/dashboard/settings/domains" className="rounded font-medium underline">Verify the domain</Link></>}
+          </p>
+        )}
         {s.last_error && <p className="mt-1 break-words text-sm text-destructive">Last error: {s.last_error}</p>}
       </div>
       {s.status !== 'active' && <span className={`text-[15px] font-medium ${s.status === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}>{s.status === 'error' ? 'Not working' : 'Turned off'}</span>}

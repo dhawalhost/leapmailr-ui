@@ -3,7 +3,7 @@ import { api } from '@/lib/api';
 
 export interface Alert {
   id: string;
-  kind: 'provider' | 'form' | 'forward';
+  kind: 'provider' | 'form' | 'forward' | 'sender';
   target_id: string;
   title: string;
   message: string;

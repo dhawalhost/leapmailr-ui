@@ -3,6 +3,7 @@ import { ArrowRight, Check } from 'lucide-react';
 
 export interface SetupSteps {
   service: boolean;
+  sender: boolean;
   template: boolean;
   sent: boolean;
   api_key: boolean;
@@ -10,6 +11,7 @@ export interface SetupSteps {
 
 const steps: { key: keyof SetupSteps; title: string; detail: string; href: string }[] = [
   { key: 'service', title: 'Connect an email provider', detail: 'SendGrid, SES, Gmail or any SMTP server', href: '/dashboard/services' },
+  { key: 'sender', title: 'Verify your domain', detail: 'Add one DNS record to show that it is yours', href: '/dashboard/settings/domains' },
   { key: 'template', title: 'Create a template', detail: 'Start from a built-in one or write your own', href: '/dashboard/templates' },
   { key: 'sent', title: 'Send a test email', detail: 'Send it to yourself first', href: '/dashboard/send' },
   { key: 'api_key', title: 'Create an API key', detail: 'Then send from your own code', href: '/dashboard/settings/api-keys' },

@@ -21,6 +21,8 @@ export interface EmailService {
   is_default: boolean;
   status: EmailServiceStatus;
   last_error?: string;
+  /** Why its own sender address can't be used yet. */
+  sender_problem?: string;
   failover_priority: number;
   max_per_second: number;
   webhook_url?: string;

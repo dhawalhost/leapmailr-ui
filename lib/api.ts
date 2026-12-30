@@ -159,6 +159,13 @@ export const emailAPI = {
 };
 
 // Public form endpoints
+export const domainAPI = {
+  list: () => api.get('/sender-domains'),
+  add: (domain: string) => api.post('/sender-domains', { domain }),
+  check: (id: string) => api.post(`/sender-domains/${id}/check`),
+  delete: (id: string) => api.delete(`/sender-domains/${id}`),
+};
+
 export const formAPI = {
   list: () => api.get('/forms'),
   create: (data: unknown) => api.post('/forms', data),

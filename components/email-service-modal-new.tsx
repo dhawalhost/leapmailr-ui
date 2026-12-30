@@ -96,7 +96,7 @@ export function EmailServiceModalNew({ onClose, onSaved }: { onClose: () => void
         <fieldset className="space-y-4">
           <legend className="font-semibold">What people see</legend>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Sender address" type="email" required placeholder="hello@yourdomain.com" value={sender.from_email} onChange={(e) => setSender({ ...sender, from_email: e.target.value })} />
+            <TextField label="Sender address" type="email" required hint="At a domain you own. You'll verify it once in Settings." placeholder="hello@yourdomain.com" value={sender.from_email} onChange={(e) => setSender({ ...sender, from_email: e.target.value })} />
             <TextField label="Sender name" placeholder="Your company" value={sender.from_name} onChange={(e) => setSender({ ...sender, from_name: e.target.value })} />
           </div>
           <TextField label="Replies go to (optional)" type="email" placeholder={sender.from_email || 'support@yourdomain.com'} value={sender.reply_to_email} onChange={(e) => setSender({ ...sender, reply_to_email: e.target.value })} />
