@@ -164,6 +164,9 @@ export const formAPI = {
   create: (data: unknown) => api.post('/forms', data),
   update: (id: string, data: unknown) => api.put(`/forms/${id}`, data),
   delete: (id: string) => api.delete(`/forms/${id}`),
+  addApp: (id: string, data: { kind: string; name: string; address: string }) => api.post(`/forms/${id}/destinations`, data),
+  removeApp: (id: string, app: string) => api.delete(`/forms/${id}/destinations/${app}`),
+  testApp: (id: string, app: string) => api.post(`/forms/${id}/destinations/${app}/test`),
 };
 
 // Messages people sent through forms
@@ -173,6 +176,7 @@ export const inboxAPI = {
   export: (params: InboxQuery) => api.get('/submissions/export', { params, responseType: 'blob' }),
   change: (ids: string[], action: string) => api.patch('/submissions', { ids, action }),
   resend: (id: string) => api.post(`/submissions/${id}/send`),
+  forward: (id: string) => api.post(`/submissions/${id}/forward`),
 };
 
 export const alertAPI = {

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
+import { Alerts } from '@/components/alerts';
 import { CheckField, SelectField, TextField } from '@/components/field';
+import { FormApps, type App } from '@/components/form-apps';
 import { Confirm, Modal, type Question } from '@/components/modal';
 import { Empty, Loading, PageHeader, rows } from '@/components/page';
 import { RowMenu } from '@/components/row-menu';
@@ -27,6 +29,7 @@ interface Form {
   is_active: boolean;
   submission_count: number;
   keep_days: number;
+  destinations?: App[];
 }
 
 const blank = { id: '', name: '', to_email: '', template_id: '', captcha_config_id: '', domains: '', collect_contacts: false, is_active: true, keep_days: 365 };
@@ -47,6 +50,7 @@ export default function FormsPage() {
   const [templates, setTemplates] = useState<{ id: string; name: string }[]>([]);
   const [captchas, setCaptchas] = useState<{ id: string; provider: string; site_key: string }[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [appsOf, setAppsOf] = useState('');
   const [question, setQuestion] = useState<Question | null>(null);
 
   const load = useCallback(async () => {
@@ -106,6 +110,7 @@ export default function FormsPage() {
         <Button onClick={() => setDraft(blank)}><Plus aria-hidden />New form</Button>
       </PageHeader>
 
+      <Alerts kind="forward" />
       {!forms ? <Loading label="Loading forms" /> : forms.length === 0 ? (
         <Empty title="No forms yet">
           <p>Create one, then paste its HTML into your website.</p>
@@ -120,6 +125,12 @@ export default function FormsPage() {
                   <p className="truncate font-semibold">{form.name}{!form.is_active && <span className="ml-2 font-normal text-muted-foreground">Not accepting submissions</span>}</p>
                   <p className="break-words text-[15px] text-muted-foreground">
                     {form.submission_count.toLocaleString()} {form.submission_count === 1 ? 'submission' : 'submissions'} from {form.allowed_domains?.length ? form.allowed_domains.join(', ') : 'any website'}, sent to {form.to_email}
+                  </p>
+                  <p className="break-words text-[15px] text-muted-foreground">
+                    {form.destinations?.length ? <>Also goes to {form.destinations.map((d) => d.name).join(', ')}. </> : null}
+                    <button type="button" className="rounded font-medium text-primary hover:underline" onClick={() => setAppsOf(form.id)}>
+                      {form.destinations?.length ? <>Change<span className="sr-only"> the apps for {form.name}</span></> : <>Send to Slack, Discord or another app<span className="sr-only"> from {form.name}</span></>}
+                    </button>
                   </p>
                 </div>
                 <div className="flex items-center gap-1">
@@ -166,6 +177,7 @@ export default function FormsPage() {
           </form>
         </Modal>
       )}
+      {forms?.filter((f) => f.id === appsOf).map((f) => <FormApps key={f.id} form={f.id} name={f.name} apps={f.destinations ?? []} onChange={load} onClose={() => setAppsOf('')} />)}
       <Confirm question={question} onClose={() => setQuestion(null)} />
     </>
   );
