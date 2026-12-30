@@ -78,7 +78,7 @@ const sections: Section[] = [
       { heading: 'How long we keep Google data, and how to delete it' },
       [
         'We keep your Google Account ID until you unlink Google, and the Drive token until you disconnect Drive. You can do both in Settings at any time. They are then deleted from our database, and we ask Google to cancel the Drive token.',
-        'Your name and email address stay with your LeapMailr account until the account is deleted. To have it deleted, write to us from its email address.',
+        'Your name and email address stay with your LeapMailr account until you delete the account, which you can do in Settings.',
         'Deleted data can remain in our own database backups for up to 60 days.',
         'Backups saved in your Drive belong to you. They stay there until you delete them, or until LeapMailr replaces them with newer ones while Drive is connected.',
       ],
@@ -116,7 +116,7 @@ const sections: Section[] = [
         'Account data, templates, contacts, forms and provider logins stay while your account is open. You can delete templates, contacts, forms and provider logins in the dashboard at any time.',
         'Messages sent through a form stay in the inbox of the account that owns the form for one year, unless its owner picks another period or deletes them. Messages marked as spam are deleted after 30 days.',
         'The content of an email is encrypted while it waits to be sent, and deleted from the queue once it is sent, fails or is cancelled.',
-        'To have your whole account deleted, write to us from its email address.',
+        'You can delete your whole account in Settings, under Password and sign-in. Everything in it is deleted straight away. If you can no longer sign in, write to us from its email address.',
         'Deleted data can remain in backups for up to 60 days.',
       ],
     ],

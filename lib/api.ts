@@ -85,6 +85,9 @@ export const authAPI = {
   loginBackupCode: (data: { email: string; password: string; backup_code: string }) =>
     api.post('/auth/login-backup-code', data),
 
+  deleteAccount: (proof: { password?: string; ticket?: string; code?: string }) =>
+    api.delete('/account', { data: proof }),
+
   forgotPassword: (email: string) =>
     api.post('/auth/forgot-password', { email }),
 
@@ -338,6 +341,7 @@ export const googleAPI = {
   finish: (data: { ticket: string; code: string; backup: boolean }) => api.post('/auth/google/mfa', data),
   status: () => api.get('/google'),
   link: () => api.post('/google/link'),
+  confirm: () => api.post('/google/confirm'),
   unlink: () => api.delete('/google/link'),
 };
 

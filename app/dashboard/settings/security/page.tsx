@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { TextField } from '@/components/field';
+import { DeleteAccount } from '@/components/delete-account';
 import { GoogleNotice } from '@/components/google-notice';
 import { Modal } from '@/components/modal';
 import { Loading, PageHeader } from '@/components/page';
@@ -146,6 +147,8 @@ export default function SecurityPage() {
             <Button type="submit" disabled={busy}>Change password</Button>
           </form>
         </section>
+
+        <DeleteAccount mfa={status.enabled} google={Boolean(google?.enabled && google.linked)} />
       </div>
 
       {step && (
