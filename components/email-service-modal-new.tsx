@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { SelectField, TextField } from '@/components/field';
 import { Modal } from '@/components/modal';
+import { ConnectGmailButton } from '@/components/google-button';
 import { Loading, SearchBox } from '@/components/page';
 import { ProviderLogo } from '@/components/provider-logo';
 import { Button } from '@/components/ui/button';
 import { useAction } from '@/hooks/use-action';
-import { emailServiceAPI } from '@/lib/api';
+import { emailServiceAPI, googleAPI } from '@/lib/api';
 import { useProjectStore } from '@/lib/store';
 
 interface Provider {
@@ -40,11 +41,13 @@ export function EmailServiceModalNew({ onClose, onSaved }: { onClose: () => void
   const [picked, setPicked] = useState<Provider | null>(null);
   const [sender, setSender] = useState({ name: '', from_email: '', from_name: '', reply_to_email: '' });
   const [login, setLogin] = useState<Record<string, string>>({});
+  const [gmail, setGmail] = useState(false);
   const [saving, setSaving] = useState(false);
   const act = useAction();
 
   useEffect(() => {
     void act(async () => setProviders((await emailServiceAPI.providers()).data.data ?? []), 'The list of providers could not be loaded').then((ok) => ok || onClose());
+    googleAPI.status().then((res) => setGmail(Boolean(res.data.gmail))).catch(() => undefined);
     // Loads once when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -105,6 +108,12 @@ export function EmailServiceModalNew({ onClose, onSaved }: { onClose: () => void
   const server = serverOf(picked, login);
   return (
     <Modal title={`Connect ${picked.name}`} onClose={onClose}>
+      {picked.id === 'gmail' && gmail && (
+        <div className="mb-6 border-b pb-6">
+          <ConnectGmailButton projectID={useProjectStore.getState().currentProject?.id}>Connect with Google</ConnectGmailButton>
+          <p className="mt-2 text-sm text-muted-foreground">LeapMailr can then send from your address. It can&apos;t read your mail. Or use an app password below.</p>
+        </div>
+      )}
       <form onSubmit={save} className="space-y-6">
         <fieldset className="space-y-4">
           <legend className="font-semibold">What people see</legend>
