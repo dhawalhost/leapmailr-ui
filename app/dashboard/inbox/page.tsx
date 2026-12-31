@@ -1,10 +1,12 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { Alerts } from '@/components/alerts';
+import { Conversation } from '@/components/conversation';
+import { MessageFiles, type MessageFile } from '@/components/message-files';
 import { EmailStatus, shortTime } from '@/components/email-status';
 import { Confirm, type Question } from '@/components/modal';
 import { Empty, Filter, Loading, PageHeader, Pager, SearchBox, Segmented } from '@/components/page';
@@ -30,7 +32,10 @@ interface Message {
   problem: string;
   read_at: string | null;
   spam_at: string | null;
+  replied_at: string | null;
+  answered_at: string | null;
   created_at: string;
+  files?: MessageFile[];
   forwards?: { id: string; name: string; status: string; error: string }[];
 }
 
@@ -80,6 +85,12 @@ function Inbox() {
   useEffect(() => {
     void load();
   }, [load]);
+  // The menu looks for new messages every minute. Show them when it finds some.
+  const known = useRef(unread);
+  useEffect(() => {
+    if (unread > known.current) void load();
+    known.current = unread;
+  }, [unread, load]);
   useEffect(() => {
     formAPI.list().then((res) => setForms(res.data.forms ?? [])).catch(() => undefined);
   }, []);
@@ -178,11 +189,13 @@ function Inbox() {
                           {!m.read_at && <span className="mr-2 inline-block h-2 w-2 rounded-full bg-primary align-middle"><span className="sr-only">Unread</span></span>}
                           {who(m)}
                         </span>
-                        <span className="shrink-0 font-narrow text-sm text-muted-foreground">{shortTime(m.created_at)}</span>
+                        <span className="shrink-0 font-narrow text-sm text-muted-foreground">{shortTime(m.answered_at ?? m.created_at)}</span>
                       </span>
                       <span className="block truncate text-[15px] text-muted-foreground">{preview(m.fields)}</span>
                       <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
                         {m.form_name}
+                        {m.files && m.files.length > 0 && <span>{m.files.length === 1 ? '1 file' : `${m.files.length} files`}</span>}
+                        {m.answered_at && m.answered_at > (m.replied_at ?? '') ? <span className="text-foreground">Answered you</span> : m.replied_at && <span>You replied</span>}
                         {failed && <span className="text-destructive">Not emailed to you</span>}
                         {m.forwards?.filter((f) => f.status === 'failed').map((f) => <span key={f.id} className="text-destructive">Not sent to {f.name}</span>)}
                       </span>
@@ -194,7 +207,7 @@ function Inbox() {
             <Pager offset={offset} size={PAGE} total={total} onChange={(o) => { setOffset(o); setOpenID(''); }} />
           </div>
 
-          {open ? <Reader key={open.id} message={open} onBack={() => setOpenID('')} onChange={change} onDelete={remove} onResend={resend} onForward={forward} /> : (
+          {open ? <Reader key={open.id} message={open} onBack={() => setOpenID('')} onChange={change} onDelete={remove} onResend={resend} onForward={forward} onReplied={load} /> : (
             <p className="hidden rounded-xl border border-dashed border-input py-24 text-center text-muted-foreground lg:block">Choose a message to read it</p>
           )}
         </div>
@@ -204,13 +217,14 @@ function Inbox() {
   );
 }
 
-function Reader({ message: m, onBack, onChange, onDelete, onResend, onForward }: {
+function Reader({ message: m, onBack, onChange, onDelete, onResend, onForward, onReplied }: {
   message: Message;
   onBack: () => void;
   onChange: (m: Message, action: string, done: string) => void;
   onDelete: (m: Message) => void;
   onResend: (m: Message) => void;
   onForward: (m: Message) => void;
+  onReplied: () => unknown;
 }) {
   const body = bodyOf(m.fields);
   const rest = Object.entries(m.fields).filter(([k, v]) => k !== body.key && String(v) !== m.name && String(v) !== m.email && v !== '').sort(([a], [b]) => a.localeCompare(b));
@@ -227,7 +241,6 @@ function Reader({ message: m, onBack, onChange, onDelete, onResend, onForward }:
           {m.name && m.email && <p className="break-all text-muted-foreground">{m.email}</p>}
           <p className="mt-1 text-[15px] text-muted-foreground">{m.form_name}, {new Date(m.created_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {m.email && !m.spam_at && <Button asChild size="sm"><a href={`mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent(`Re: ${m.form_name}`)}`}>Reply by email</a></Button>}
             {m.spam_at ? <Button variant="outline" size="sm" onClick={() => onChange(m, 'not_spam', 'Moved back to your inbox')}>Not spam</Button> : (
               <>
                 <Button variant="outline" size="sm" onClick={() => onChange(m, 'unread', 'Marked as unread')}>Mark unread</Button>
@@ -250,6 +263,8 @@ function Reader({ message: m, onBack, onChange, onDelete, onResend, onForward }:
             </dl>
           )}
         </div>
+        <MessageFiles message={m.id} files={m.files ?? []} />
+        {!m.spam_at && <Conversation id={m.id} name={who(m)} email={m.email} owner={m.sent_to} version={m.answered_at ?? ''} onReplied={onReplied} />}
         <footer className="border-t px-5 py-4 text-[15px]">
           {reason ? (
             <div className="flex flex-wrap items-start justify-between gap-3">

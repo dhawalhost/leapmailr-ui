@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useTheme } from 'next-themes';
-import { BarChart3, ChevronsUpDown, ClipboardList, FileText, Inbox, LayoutGrid, LogOut, Mail, Menu, Monitor, Moon, Route, Send, Settings, Sun, Users, X } from 'lucide-react';
+import { BarChart3, ChevronsUpDown, ClipboardList, FileText, Inbox, LayoutGrid, LogOut, Mail, Menu, Monitor, Moon, Route, Send, Settings, ShieldCheck, Sun, Users, X } from 'lucide-react';
 import { ProjectSwitcher } from '@/components/project-switcher';
 import { Button } from '@/components/ui/button';
 import { VerifyEmailBanner } from '@/components/verify-email-banner';
@@ -28,6 +28,8 @@ const navigation = [
   { name: 'Settings', href: '/dashboard/settings', icon: Settings },
 ];
 
+const adminOnly = { name: 'Accounts', href: '/dashboard/accounts', icon: ShieldCheck };
+
 const themes = [
   { value: 'light', label: 'Light', icon: Sun },
   { value: 'dark', label: 'Dark', icon: Moon },
@@ -39,7 +41,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const { theme, setTheme } = useTheme();
-  const { alerts, unread } = useAttention();
+  const { alerts, unread, admin } = useAttention();
   const broken = alerts.some((a) => a.kind === 'provider');
 
   const logout = async () => {
@@ -65,7 +67,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <Link href="/dashboard/send" onClick={onNavigate}><Send aria-hidden />Send email</Link>
       </Button>
       <nav aria-label="Main" className="flex flex-col gap-0.5">
-        {navigation.map(({ name, href, icon: Icon }) => (
+        {(admin ? [...navigation, adminOnly] : navigation).map(({ name, href, icon: Icon }) => (
           <Link
             key={href}
             href={href}

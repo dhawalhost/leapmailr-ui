@@ -8,14 +8,19 @@ import { useAction } from '@/hooks/use-action';
 import { alertAPI } from '@/lib/api';
 import { useAttention, type Alert } from '@/lib/attention';
 
-const fix: Record<Alert['kind'], [href: string, label: string]> = {
+const fix: Partial<Record<Alert['kind'], [href: string, label: string]>> = {
   provider: ['/dashboard/services', 'Check your providers'],
   form: ['/dashboard/inbox', 'Open your inbox'],
   forward: ['/dashboard/forms', 'See your forms'],
   sender: ['/dashboard/settings/domains', 'See your domains'],
 };
 
-/** Providers, forms and connected apps that stopped delivering. */
+function Fix({ kind }: { kind: Alert['kind'] }) {
+  const link = fix[kind];
+  return link && <Link href={link[0]} className="rounded font-medium text-primary hover:underline">{link[1]}</Link>;
+}
+
+/** Things that stopped working. A paused account stays until it is resumed. */
 export function Alerts({ kind }: { kind?: Alert['kind'] }) {
   const { alerts, load } = useAttention();
   const act = useAction();
@@ -35,11 +40,11 @@ export function Alerts({ kind }: { kind?: Alert['kind'] }) {
             <p className="font-semibold">{a.title}</p>
             <p className="break-words text-[15px] text-muted-foreground">{a.message}</p>
             <p className="mt-1 flex flex-wrap gap-x-3 text-[15px]">
-              {kind !== a.kind && <Link href={fix[a.kind][0]} className="rounded font-medium text-primary hover:underline">{fix[a.kind][1]}</Link>}
+              {kind !== a.kind && <Fix kind={a.kind} />}
               <span className="text-muted-foreground">Since {shortTime(a.created_at)}</span>
             </p>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={`Dismiss: ${a.title}`} onClick={() => dismiss(a.id)}><X /></Button>
+          {a.kind !== 'account' && <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={`Dismiss: ${a.title}`} onClick={() => dismiss(a.id)}><X /></Button>}
         </li>
       ))}
     </ul>
