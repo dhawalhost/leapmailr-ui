@@ -94,7 +94,7 @@ const sections: Section[] = [
       [
         'The email providers you connect receive the emails you send through them.',
         'Our hosting provider runs the server and database.',
-        'Cloudflare carries traffic to this website.',
+        'Cloudflare carries traffic to this website, and receives the emails that people send back when you reply to a form message.',
         'Google Drive holds copies of our database backups in an account we control.',
         'If you add a domain to send from, we look up its public DNS records to check that it is yours.',
         'If you connect Slack, Discord or another web address to a form, we send that form\'s messages there.',
@@ -116,7 +116,7 @@ const sections: Section[] = [
     body: [
       [
         'Account data, templates, contacts, forms and provider logins stay while your account is open. You can delete templates, contacts, forms and provider logins in the dashboard at any time.',
-        'Messages sent through a form stay in the inbox of the account that owns the form for one year, unless its owner picks another period or deletes them. Messages marked as spam are deleted after 30 days.',
+        'Messages sent through a form, and the replies that follow, stay in the inbox of the account that owns the form for one year, unless its owner picks another period or deletes them. Messages marked as spam are deleted after 30 days.',
         'The content of an email is encrypted while it waits to be sent, and deleted from the queue once it is sent, fails or is cancelled.',
         'You can delete your whole account in Settings, under Password and sign-in. Everything in it is deleted straight away. If you can no longer sign in, write to us from its email address.',
         'Deleted data can remain in backups for up to 60 days.',
