@@ -184,6 +184,8 @@ export const inboxAPI = {
   change: (ids: string[], action: string) => api.patch('/submissions', { ids, action }),
   resend: (id: string) => api.post(`/submissions/${id}/send`),
   forward: (id: string) => api.post(`/submissions/${id}/forward`),
+  replies: (id: string) => api.get(`/submissions/${id}/replies`),
+  reply: (id: string, body: string) => api.post(`/submissions/${id}/replies`, { body }),
 };
 
 // For the people who run this server
