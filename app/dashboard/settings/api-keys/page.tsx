@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { SelectField, TextField } from '@/components/field';
 import { Confirm, Modal, type Question } from '@/components/modal';
@@ -104,7 +105,7 @@ export default function APIKeysPage() {
         <div className="mb-3 flex items-end justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold">Send from your code</h2>
-            <p className="text-muted-foreground">Keep the key on your server. For a form on a website, use Forms instead.</p>
+            <p className="text-muted-foreground">Keep the key on your server. For a form on a website, use Forms instead. The <Link href="/docs" className="rounded font-medium text-primary hover:underline">documentation</Link> has the rest.</p>
           </div>
           <Button variant="outline" size="sm" onClick={() => copy(example, 'Example')}>Copy</Button>
         </div>
