@@ -118,7 +118,7 @@ const sections: Section[] = [
     body: [
       [
         'Account data, templates, contacts, forms and provider logins stay while your account is open. You can delete templates, contacts, forms and provider logins in the dashboard at any time.',
-        'Messages sent through a form, and the replies that follow, stay in the inbox of the account that owns the form for one year, unless its owner picks another period or deletes them. Messages marked as spam are deleted after 30 days.',
+        'Messages sent through a form, and the replies that follow, stay in the inbox of the account that owns the form for one year, unless its owner picks another period or deletes them. Messages marked as spam are deleted after 30 days. Files that people attach are deleted with their message.',
         'The content of an email is encrypted while it waits to be sent, and deleted from the queue once it is sent, fails or is cancelled.',
         'You can delete your whole account in Settings, under Password and sign-in. Everything in it is deleted straight away. If you can no longer sign in, write to us from its email address.',
         'Deleted data can remain in backups for up to 60 days.',
