@@ -37,6 +37,7 @@ export default function Home() {
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
         <Link href="/" className="rounded"><Image src="/assets/leapmailr.svg" alt="LeapMailr" width={120} height={16} className="h-4 w-auto" priority /></Link>
         <nav aria-label="Main" className="-mr-4 flex items-center gap-1 sm:mr-0 sm:gap-2">
+          <Button asChild variant="ghost" className="hidden sm:inline-flex"><Link href="/docs">Docs</Link></Button>
           <Button asChild variant="ghost" className="hidden sm:inline-flex"><a href={REPO}>GitHub</a></Button>
           <Button asChild variant="ghost"><Link href="/login">Sign in</Link></Button>
           <Button asChild className="hidden sm:inline-flex"><Link href="/register">Create account</Link></Button>
@@ -125,7 +126,7 @@ export default function Home() {
           <p>Open source under the MIT license</p>
           <nav aria-label="Footer" className="flex flex-wrap gap-6">
             <a href={REPO} className={link}>GitHub</a>
-            <a href={`${REPO}#readme`} className={link}>Documentation</a>
+            <Link href="/docs" className={link}>Documentation</Link>
             <a href={`${REPO}/issues`} className={link}>Report a problem</a>
             <Link href="/privacy" className={link}>Privacy</Link>
             <Link href="/terms" className={link}>Terms</Link>
