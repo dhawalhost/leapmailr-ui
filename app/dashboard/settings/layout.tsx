@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const tabs = [
+  ['Email look', '/dashboard/settings/look'],
   ['Domains', '/dashboard/settings/domains'],
   ['API keys', '/dashboard/settings/api-keys'],
   ['Alerts', '/dashboard/settings/alerts'],

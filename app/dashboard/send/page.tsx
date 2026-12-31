@@ -5,13 +5,14 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Paperclip, Plus, X } from 'lucide-react';
 import { CheckField, SelectField, TextField } from '@/components/field';
+import { SampleFields } from '@/components/email/sample-fields';
 import { Empty, Loading, PageHeader, Segmented } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { emailAPI, emailServiceAPI, getAPIErrorMessage, templateAPI } from '@/lib/api';
 import { useProjectStore } from '@/lib/store';
-import { fillVariables, type Template, variablesOf } from '@/lib/template-variables';
+import { fillVariables, needsOfTemplate, type Template, type Values, variablesOf } from '@/lib/template-variables';
 
 const MAX_FILES = 10;
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -34,7 +35,7 @@ export default function SendPage() {
   const [template, setTemplate] = useState<Template | null>(null);
   const [people, setPeople] = useState([{ email: '', name: '' }]);
   const [subject, setSubject] = useState('');
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Values>({});
   const [service, setService] = useState('');
   const [replyTemplate, setReplyTemplate] = useState('');
   const [track, setTrack] = useState(true);
@@ -49,7 +50,7 @@ export default function SendPage() {
   const choose = (t: Template | null) => {
     setTemplate(t);
     setSubject(t?.subject ?? '');
-    setValues(t ? Object.fromEntries(variablesOf(t).map((v) => [v, ''])) : {});
+    setValues(t ? { ...Object.fromEntries(needsOfTemplate(t).variables.map((v) => [v, ''])), ...Object.fromEntries(Object.keys(needsOfTemplate(t).lists).map((v) => [v, []])) } : {});
     setReplyTemplate(t?.auto_reply_enabled ? t.auto_reply_template_id ?? '' : '');
   };
 
@@ -170,9 +171,7 @@ export default function SendPage() {
           {template && variablesOf(template).length > 0 && (
             <fieldset>
               <legend className="mb-3 font-semibold">Fill in the details</legend>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {variablesOf(template).map((v) => <TextField key={v} label={v} value={values[v] ?? ''} onChange={(e) => setValues({ ...values, [v]: e.target.value })} />)}
-              </div>
+              <SampleFields wide needs={needsOfTemplate(template)} values={values} onChange={setValues} />
               {Object.values(values).some((v) => !v) && <p className="mt-2 text-sm text-muted-foreground">Anything you leave empty is blank in the email.</p>}
             </fieldset>
           )}
@@ -224,7 +223,7 @@ export default function SendPage() {
             {template && <Link href={`/dashboard/templates/${template.id}/edit`} className="rounded font-medium text-primary hover:underline">Edit template</Link>}
           </div>
           <div className="overflow-hidden rounded-xl border bg-card lg:sticky lg:top-6">
-            <p className="truncate border-b px-4 py-3 font-medium">{fillVariables(subject, values) || 'No subject'}</p>
+            <p className="truncate border-b px-4 py-3 font-medium">{fillVariables(subject, values, false) || 'No subject'}</p>
             {template
               ? <iframe title="Email preview" sandbox="" srcDoc={fillVariables(template.html_content ?? '', values)} className="h-[32rem] w-full bg-white" />
               : <p className="px-4 py-24 text-center text-muted-foreground">Choose a template to see the email</p>}

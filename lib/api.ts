@@ -141,6 +141,14 @@ export const templateAPI = {
   
   delete: (id: string) =>
     api.delete(`/templates/${id}`),
+
+  /** Fills in a draft. Answers with the email, or with the mistake in it. */
+  preview: (data: { subject: string; html_content: string; text_content: string; data: unknown }, signal?: AbortSignal) =>
+    api.post('/templates/preview', data, { signal }),
+
+  sendTest: (data: { subject: string; html_content: string; text_content: string; data: unknown; to_email: string; project_id?: string }) =>
+    api.post('/templates/send-test', data),
+
   
   test: (id: string, data: unknown) =>
     api.post(`/templates/${id}/test`, data),
@@ -358,6 +366,7 @@ export const projectAPI = {
     description?: string;
     color?: string;
     is_default?: boolean;
+    brand?: unknown;
   }) =>
     api.put(`/projects/${id}`, data),
   

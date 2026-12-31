@@ -5,6 +5,8 @@ export interface Project {
   description?: string;
   is_default: boolean;
   color: string;
+  /** The look of the project's emails. Read it with brandOf. */
+  brand?: unknown;
   created_at: string;
   updated_at: string;
 }
