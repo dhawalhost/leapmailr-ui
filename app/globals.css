@@ -113,3 +113,68 @@
 .lane-break {
   background: repeating-linear-gradient(135deg, var(--destructive) 0 2px, transparent 2px 5px);
 }
+
+/* Details such as {{name}} in the template editor. */
+[data-variable] {
+  border-radius: 4px;
+  padding: 0 0.3em;
+  background: color-mix(in srgb, var(--relay) 28%, transparent);
+  font-weight: inherit;
+  white-space: nowrap;
+  cursor: default;
+}
+[data-variable].ProseMirror-selectednode {
+  outline: 2px solid var(--primary);
+}
+.line-field {
+  padding: 0.4rem 0 0.4rem 0.75rem;
+  line-height: 1.6rem;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+/* The email on the editor's canvas. Undoes what the dashboard's own styles change. */
+.email-canvas ul {
+  list-style: disc;
+}
+.email-canvas ol {
+  list-style: decimal;
+}
+.email-canvas .ProseMirror :is(p, ul, ol) {
+  margin: 0 0 14px;
+}
+.email-canvas .ProseMirror :is(ul, ol) {
+  padding: 0 0 0 24px;
+}
+.email-canvas .ProseMirror li {
+  margin: 0 0 4px;
+}
+.email-canvas .ProseMirror li p,
+.email-canvas .ProseMirror > :last-child {
+  margin-bottom: 0;
+}
+.email-canvas .email-heading .ProseMirror p {
+  margin: 0;
+}
+.email-canvas .ProseMirror a {
+  color: var(--email-link);
+  text-decoration: underline;
+}
+.email-canvas .ProseMirror p:empty::after,
+.email-canvas .ProseMirror p > .ProseMirror-trailingBreak:only-child::after {
+  content: '\200b';
+}
+.email-canvas [data-placeholder] {
+  border: 1px dashed currentColor;
+  border-radius: 8px;
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 14px;
+  opacity: 0.65;
+}
+@media (min-width: 40rem) {
+  .email-cell:not(:first-child) .rich-toolbar {
+    left: auto;
+    right: 0;
+  }
+}

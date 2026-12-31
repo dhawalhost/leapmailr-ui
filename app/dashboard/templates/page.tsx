@@ -11,14 +11,14 @@ import { Button } from '@/components/ui/button';
 import { useAction } from '@/hooks/use-action';
 import { templateAPI } from '@/lib/api';
 import { useProjectStore } from '@/lib/store';
-import { fillVariables, type Template, variablesOf } from '@/lib/template-variables';
+import { fillVariables, needsOfTemplate, type Template, variablesOf, withPlaceholders } from '@/lib/template-variables';
 
 const Preview = ({ template, className }: { template: Template; className: string }) => (
   <iframe
     title={`Preview of ${template.name}`}
     sandbox=""
     tabIndex={-1}
-    srcDoc={fillVariables(template.html_content ?? '', Object.fromEntries(variablesOf(template).map((v) => [v, ''])))}
+    srcDoc={fillVariables(template.html_content ?? '', withPlaceholders(needsOfTemplate(template), template.sample_data ?? {}))}
     className={`bg-white ${className}`}
   />
 );
@@ -59,6 +59,7 @@ export default function TemplatesPage() {
   return (
     <>
       <PageHeader title="Templates" description="Write an email once and send it with different details each time.">
+        <Button asChild variant="outline"><Link href="/dashboard/templates/new?mode=html">Write HTML</Link></Button>
         <Button asChild><Link href="/dashboard/templates/new"><Plus aria-hidden />New template</Link></Button>
       </PageHeader>
 
@@ -103,7 +104,7 @@ export default function TemplatesPage() {
               <li key={t.id}>
                 <Link href={`/dashboard/templates/new?from=${t.id}`} className="group block rounded-xl">
                   <span aria-hidden className="block h-44 overflow-hidden rounded-xl border bg-white transition-colors group-hover:border-primary">
-                    <Preview template={t} className="pointer-events-none h-[176%] w-[200%] origin-top-left scale-50" />
+                    <Preview template={t} className="pointer-events-none h-[200%] w-[200%] origin-top-left scale-50" />
                   </span>
                   <span className="mt-2 block font-medium">{t.name}</span>
                 </Link>

@@ -4,10 +4,11 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export function Modal({ title, description, wide = false, onClose, children }: {
+export function Modal({ title, description, wide = false, extraWide = false, onClose, children }: {
   title: string;
   description?: string;
   wide?: boolean;
+  extraWide?: boolean;
   onClose: () => void;
   children: React.ReactNode;
 }) {
@@ -17,7 +18,7 @@ export function Modal({ title, description, wide = false, onClose, children }: {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
         <Dialog.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
-          className={`fixed inset-x-4 top-1/2 z-50 mx-auto max-h-[calc(100dvh-2rem)] -translate-y-1/2 overflow-y-auto rounded-xl border bg-popover p-6 ${wide ? 'max-w-3xl' : 'max-w-lg'}`}
+          className={`fixed inset-x-4 top-1/2 z-50 mx-auto max-h-[calc(100dvh-2rem)] -translate-y-1/2 overflow-y-auto rounded-xl border bg-popover p-6 ${extraWide ? 'max-w-5xl' : wide ? 'max-w-3xl' : 'max-w-lg'}`}
         >
           <Dialog.Title className="pr-10 text-xl font-semibold">{title}</Dialog.Title>
           {description && <Dialog.Description className="mt-1 text-muted-foreground">{description}</Dialog.Description>}

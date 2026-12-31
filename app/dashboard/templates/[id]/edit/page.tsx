@@ -19,5 +19,5 @@ export default function EditTemplatePage() {
 
   if (template === undefined) return <Loading label="Loading template" />;
   if (template === null) return <Empty title="Template not found"><Button asChild variant="outline"><Link href="/dashboard/templates">Back to templates</Link></Button></Empty>;
-  return <TemplateEditor initial={template} />;
+  return <TemplateEditor key={template.id} initial={template} />;
 }

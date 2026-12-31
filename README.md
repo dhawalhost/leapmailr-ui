@@ -30,5 +30,6 @@ On the API, add this dashboard's address to `ALLOWED_ORIGINS` and set it as `APP
 ```bash
 npm run lint
 npx tsc --noEmit
+npm test
 npm run build
 ```
