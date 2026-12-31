@@ -362,6 +362,7 @@ export const googleAPI = {
   finish: (data: { ticket: string; code: string; backup: boolean }) => api.post('/auth/google/mfa', data),
   status: () => api.get('/google'),
   link: () => api.post('/google/link'),
+  gmail: (project_id?: string) => api.post('/google/gmail', { project_id }),
   confirm: () => api.post('/google/confirm'),
   unlink: () => api.delete('/google/link'),
 };
