@@ -9,6 +9,7 @@ import { lastDays, RelayBoard, relayHeadline } from '@/components/relay-board';
 import { SetupChecklist } from '@/components/setup-checklist';
 import { Button } from '@/components/ui/button';
 import { analyticsAPI, emailAPI, getAPIErrorMessage } from '@/lib/api';
+import { useAttention } from '@/lib/attention';
 import { percent, periods, type Overview } from '@/lib/overview';
 
 export default function OverviewPage() {
@@ -17,6 +18,7 @@ export default function OverviewPage() {
   const [latest, setLatest] = useState<EmailRow[]>([]);
   const [failed, setFailed] = useState<EmailRow[]>([]);
   const [error, setError] = useState('');
+  const account = useAttention((state) => state.account);
 
   const load = useCallback(async () => {
     try {
@@ -56,6 +58,7 @@ export default function OverviewPage() {
     ['Opened', percent(totals.opened, totals.sent), ''],
     ['Not delivered', totals.failed.toLocaleString(), totals.failed ? 'text-destructive' : ''],
     ['Waiting to send', totals.waiting.toLocaleString(), ''],
+    ...(account?.limit ? [['Limit for 24 hours', `${account.used.toLocaleString()} of ${account.limit.toLocaleString()}`, account.used >= account.limit ? 'text-destructive' : '']] : []),
   ];
 
   return (

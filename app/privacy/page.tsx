@@ -38,7 +38,7 @@ const sections: Section[] = [
         'To run your templates, forms, contacts, auto-replies and backups.',
         'To warn you when a provider or form stops delivering.',
         'To send you emails about your account, such as confirming your address or resetting your password.',
-        'To stop abuse, find faults and fix them.',
+        'To stop abuse, find faults and fix them. We count how many of your emails were sent, bounced or were reported as spam, and pause sending from an account when too many are.',
         'To answer you when you write to us.',
       ],
       'We do not sell personal data, use it for advertising or use it to train AI models.',

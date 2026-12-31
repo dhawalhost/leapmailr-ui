@@ -186,6 +186,14 @@ export const inboxAPI = {
   forward: (id: string) => api.post(`/submissions/${id}/forward`),
 };
 
+// For the people who run this server
+export const accountsAPI = {
+  list: (params: { search?: string; view?: string; limit?: number; offset?: number }) => api.get('/accounts', { params }),
+  pause: (id: string, reason: string) => api.post(`/accounts/${id}/pause`, { reason }),
+  resume: (id: string) => api.post(`/accounts/${id}/resume`),
+  setLimit: (id: string, limit: number | null) => api.put(`/accounts/${id}/limit`, { limit }),
+};
+
 export const alertAPI = {
   dismiss: (id: string) => api.post(`/alerts/${id}/dismiss`),
   setEmail: (email: boolean) => api.put('/alerts/settings', { email }),
