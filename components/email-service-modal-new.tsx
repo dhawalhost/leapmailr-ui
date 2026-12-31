@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
-import { TextField } from '@/components/field';
+import { SelectField, TextField } from '@/components/field';
 import { Modal } from '@/components/modal';
 import { Loading, SearchBox } from '@/components/page';
 import { ProviderLogo } from '@/components/provider-logo';
@@ -20,13 +20,17 @@ interface Provider {
   use_tls: boolean;
   use_ssl: boolean;
   help_url?: string;
-  fields: { key: string; label: string; type: string; required: boolean; placeholder?: string; description?: string; default?: string }[];
+  fields: { key: string; label: string; type: string; required: boolean; placeholder?: string; description?: string; default?: string; options?: { value: string; label: string }[] }[];
 }
 
+/** Some server names depend on what the person fills in, such as a region. */
+const serverOf = ({ host }: Provider, login: Record<string, string>) => host.replace(/\{(\w+)\}/g, (gap, key) => login[key]?.trim() || gap);
+const defaults = (p: Provider) => Object.fromEntries(p.fields.filter((f) => f.default).map((f) => [f.key, f.default!]));
+
 /** What has to be true of the sender address with this provider. */
-function senderHint({ name, host }: Provider) {
+function senderHint({ id, name, host }: Provider) {
   if (/sendgrid\.net$|amazonaws\.com$|postmarkapp\.com$|resend\.com$/.test(host)) return `It has to be verified in ${name}.`;
-  if (/gmail|outlook|office365|yahoo|smtp\.mail\.me|aol|zoho|fastmail|gmx|yandex/.test(host)) return 'The address you sign in with, or one at a domain you own.';
+  if (/gmail|outlook|office365|yahoo|smtp\.mail\.me|aol|fastmail|gmx|yandex/.test(host) || id === 'zoho') return 'The address you sign in with, or one at a domain you own.';
   return "At a domain you own. You'll verify it in Settings.";
 }
 
@@ -48,14 +52,15 @@ export function EmailServiceModalNew({ onClose, onSaved }: { onClose: () => void
   const pick = (p: Provider) => {
     setPicked(p);
     setSender((s) => ({ ...s, name: p.name }));
-    setLogin(Object.fromEntries(p.fields.filter((f) => f.default).map((f) => [f.key, f.default!])));
+    setLogin(defaults(p));
   };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!picked) return;
     setSaving(true);
-    const { host, port, use_tls, use_ssl } = picked;
+    const { port, use_tls, use_ssl } = picked;
+    const host = serverOf(picked, login);
     const ok = await act(() => emailServiceAPI.create({
       ...sender,
       project_id: useProjectStore.getState().currentProject?.id,
@@ -71,7 +76,7 @@ export function EmailServiceModalNew({ onClose, onSaved }: { onClose: () => void
   };
 
   if (!picked) {
-    const found = (providers ?? []).filter((p) => `${p.name} ${p.host}`.toLowerCase().includes(search.toLowerCase()));
+    const found = (providers ?? []).filter((p) => `${p.name} ${serverOf(p, defaults(p))}`.toLowerCase().includes(search.toLowerCase()));
     return (
       <Modal wide title="Add a provider" description="Use an account you already have. You keep paying the provider directly." onClose={onClose}>
         {!providers ? <Loading label="Loading providers" /> : (
@@ -84,7 +89,7 @@ export function EmailServiceModalNew({ onClose, onSaved }: { onClose: () => void
                     <ProviderLogo provider={p.name} />
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{p.name}</span>
-                      <span className="block truncate text-sm text-muted-foreground">{p.host || 'Your own server address'}</span>
+                      <span className="block truncate text-sm text-muted-foreground">{serverOf(p, defaults(p)).includes('{') ? 'Choose your region' : serverOf(p, defaults(p)) || 'Your own server address'}</span>
                     </span>
                   </button>
                 </li>
@@ -97,6 +102,7 @@ export function EmailServiceModalNew({ onClose, onSaved }: { onClose: () => void
     );
   }
 
+  const server = serverOf(picked, login);
   return (
     <Modal title={`Connect ${picked.name}`} onClose={onClose}>
       <form onSubmit={save} className="space-y-6">
@@ -110,8 +116,13 @@ export function EmailServiceModalNew({ onClose, onSaved }: { onClose: () => void
         </fieldset>
         <fieldset className="space-y-4">
           <legend className="font-semibold">Login details</legend>
-          {picked.host && <p className="text-muted-foreground">Connects to {picked.host}, port {picked.port}. Details are encrypted before they are saved.</p>}
-          {picked.fields.filter((f) => f.key !== 'from_email').map((f) => (
+          {server && <p className="text-muted-foreground">{!server.includes('{') && `Connects to ${server}, port ${picked.port}. `}Details are encrypted before they are saved.</p>}
+          {picked.fields.filter((f) => f.key !== 'from_email').map((f) => f.options ? (
+            <SelectField key={f.key} label={f.label} required={f.required} hint={f.description} value={login[f.key] ?? ''} onChange={(e) => setLogin({ ...login, [f.key]: e.target.value })}>
+              <option value="" disabled>Choose</option>
+              {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </SelectField>
+          ) : (
             <TextField key={f.key} label={f.label} type={f.type} required={f.required} placeholder={f.placeholder} hint={f.description} autoComplete="off" value={login[f.key] ?? ''} onChange={(e) => setLogin({ ...login, [f.key]: e.target.value })} />
           ))}
           {picked.help_url && (
