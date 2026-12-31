@@ -23,8 +23,15 @@ export type Block = { id: string } & (
 export type BlockType = Block['type'];
 export type BlockOf<T extends BlockType> = Extract<Block, { type: T }>;
 
-export interface Design { version: 1; preheader: string; blocks: Block[] }
+export interface Design {
+  version: 1;
+  preheader: string;
+  blocks: Block[];
+  /** The template's own copy, so changing the brand assets never changes it. The starters have none. */
+  look?: Brand;
+}
 
+/** How one email looks. */
 export interface Brand {
   name: string;
   logo: string;
@@ -35,6 +42,13 @@ export interface Brand {
   text: string;
   font: keyof typeof fonts;
   corners: 'round' | 'square';
+}
+
+/** What a project offers: saved logos and colors, and the look new templates start with. */
+export interface BrandAssets {
+  look: Brand;
+  logos: { name: string; url: string }[];
+  colors: { name: string; value: string }[];
 }
 
 /** Fonts that every mail app has. */
@@ -53,13 +67,23 @@ export const defaultBrand: Brand = {
 
 const color = /^#[0-9a-f]{6}$/i;
 
-/** The project's saved look. Anything missing or odd falls back to the default. */
+/** A saved look. Anything missing or odd falls back to the default. */
 export function brandOf(saved: unknown): Brand {
   const b = { ...defaultBrand, ...(saved && typeof saved === 'object' ? saved as Partial<Brand> : {}) };
   for (const key of ['accent', 'background', 'card', 'text'] as const) if (!color.test(b[key])) b[key] = defaultBrand[key];
   if (!(b.font in fonts)) b.font = 'system';
   b.logoWidth = Math.min(400, Math.max(40, Number(b.logoWidth) || defaultBrand.logoWidth));
   return b;
+}
+
+/** The project's saved brand assets. */
+export function assetsOf(saved: unknown): BrandAssets {
+  const a = (saved && typeof saved === 'object' ? saved : {}) as Partial<BrandAssets>;
+  return {
+    look: brandOf(a.look),
+    logos: (Array.isArray(a.logos) ? a.logos : []).filter((l) => l?.url).map((l) => ({ name: String(l.name ?? ''), url: String(l.url) })),
+    colors: (Array.isArray(a.colors) ? a.colors : []).filter((c) => color.test(c?.value)).map((c) => ({ name: String(c.name ?? ''), value: c.value.toLowerCase() })),
+  };
 }
 
 let counter = 0;
@@ -113,7 +137,7 @@ export function readDesign(saved: unknown): Design | null {
   const d = saved as Design | null | undefined;
   if (!d || typeof d !== 'object' || d.version !== 1 || !Array.isArray(d.blocks)) return null;
   const ok = (blocks: Block[]): boolean => blocks.every((b) => known.includes(b?.type) && (b.type !== 'columns' || b.cells.every(ok)));
-  return ok(d.blocks) ? { ...d, preheader: d.preheader ?? '' } : null;
+  return ok(d.blocks) ? { ...d, preheader: d.preheader ?? '', ...(d.look ? { look: brandOf(d.look) } : {}) } : null;
 }
 
 // ---- changes ----

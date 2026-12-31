@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type Block, brandOf, defaultBrand, type Design, docOf, duplicateBlock, findBlock, insertAfter, moveBlock, newBlock, readDesign, removeBlock, updateBlock } from '../lib/email/design';
+import { assetsOf, type Block, brandOf, defaultBrand, type Design, docOf, duplicateBlock, findBlock, insertAfter, moveBlock, newBlock, readDesign, removeBlock, updateBlock } from '../lib/email/design';
 import { mix, readableOn, render, safeLink } from '../lib/email/render';
 import { starters } from '../lib/email/starters';
 import { fillVariables, needsOf, withPlaceholders } from '../lib/template-variables';
@@ -66,6 +66,11 @@ test('saved looks and designs are checked', () => {
   assert.equal(brandOf({ accent: 'red;x' }).accent, defaultBrand.accent);
   assert.equal(brandOf({ font: 'comic' }).font, 'system');
   assert.equal(brandOf(null).logoWidth, 140);
+  assert.equal(readDesign({ version: 1, blocks: [], look: { accent: 'x' } })?.look?.accent, defaultBrand.accent);
+  assert.equal(readDesign({ version: 1, blocks: [] })?.look, undefined);
+  assert.deepEqual(assetsOf(null), { look: defaultBrand, logos: [], colors: [] });
+  assert.deepEqual(assetsOf({ logos: [{ url: '' }, { url: 'https://a.b/c.png' }], colors: [{ name: 'Moss', value: '#0A6B45' }, { value: 'red' }] }),
+    { look: defaultBrand, logos: [{ name: '', url: 'https://a.b/c.png' }], colors: [{ name: 'Moss', value: '#0a6b45' }] });
   assert.equal(readDesign({ version: 2, blocks: [] }), null);
   assert.equal(readDesign({ version: 1, blocks: [{ type: 'video' }] }), null);
   assert.ok(readDesign({ version: 1, blocks: [newBlock('columns')] }));

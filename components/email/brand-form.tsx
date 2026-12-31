@@ -1,97 +1,99 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { SelectField, TextField } from '@/components/field';
-import { Segmented } from '@/components/page';
-import { Slider } from '@/components/email/inspector';
+import { Plus, X } from 'lucide-react';
+import { Color, LookFields } from '@/components/email/look-fields';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { useAction } from '@/hooks/use-action';
-import { projectAPI, templateAPI } from '@/lib/api';
-import { type Brand, brandOf, fonts, readDesign } from '@/lib/email/design';
+import { projectAPI } from '@/lib/api';
+import { assetsOf, type Brand, type BrandAssets } from '@/lib/email/design';
 import { render } from '@/lib/email/render';
 import { starters } from '@/lib/email/starters';
 import { useProjectStore } from '@/lib/store';
-import { fillVariables, type Template } from '@/lib/template-variables';
+import { fillVariables } from '@/lib/template-variables';
 import type { Project } from '@/types/project';
 
-/** Saves the look, and writes every visual template of the project again with it. */
-async function saveBrand(project: Project, brand: Brand) {
-  await projectAPI.update(project.id, { brand });
-  const { setProjects } = useProjectStore.getState();
-  setProjects((await projectAPI.list()).data);
-  const templates: Template[] = (await templateAPI.list({ project_id: project.id, limit: 500 })).data.data ?? [];
-  let changed = 0;
-  for (const t of templates) {
-    const design = readDesign(t.design);
-    if (!design) continue;
-    const { html, text } = render(design, brand, t.subject);
-    if (html === t.html_content && text === t.text_content) continue;
-    await templateAPI.update(t.id, { design, html_content: html, text_content: text });
-    changed += 1;
-  }
-  return changed;
+/** Saves the brand assets. An empty object means they were offered and skipped. */
+export async function saveAssets(project: Project, assets: BrandAssets | Record<string, never>) {
+  await projectAPI.update(project.id, { brand: assets });
+  useProjectStore.getState().setProjects((await projectAPI.list()).data);
 }
 
-function Color({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  const [typed, setTyped] = useState(value);
-  const change = (next: string) => {
-    setTyped(next);
-    const hex = next.trim().replace(/^#?/, '#').toLowerCase();
-    if (/^#[0-9a-f]{6}$/.test(hex)) onChange(hex);
-  };
-  return (
-    <div>
-      <Label className="mb-1.5 block">{label}</Label>
-      <div className="flex h-10 items-center gap-2 rounded-lg border border-input bg-card pl-1.5 focus-within:ring-2 focus-within:ring-ring">
-        <input type="color" aria-label={`Pick the ${label.toLowerCase()}`} value={value} onChange={(e) => change(e.target.value)} className="h-7 w-7 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0" />
-        <input aria-label={label} value={typed} onChange={(e) => change(e.target.value)} onBlur={() => setTyped(value)} className="h-full w-full min-w-0 rounded-r-lg bg-transparent font-mono text-sm focus-visible:ring-0 focus-visible:ring-offset-0" />
-      </div>
-    </div>
-  );
-}
+const Remove = ({ label, run }: { label: string; run: () => void }) => <Button type="button" variant="ghost" size="icon" className="w-8 shrink-0" aria-label={label} onClick={run}><X /></Button>;
 
-/** Logo, colors and font of every email from a project. */
-export function BrandForm({ project, onSaved }: { project: Project; onSaved?: () => void }) {
+/** Saved logos and colors of a project, and the look its new templates start with. */
+export function BrandForm({ project, onSaved, children }: { project: Project; onSaved?: (look: Brand) => void; children?: React.ReactNode }) {
   const act = useAction();
-  const [brand, setBrand] = useState(() => brandOf(project.brand));
+  const [assets, setAssets] = useState(() => {
+    const a = assetsOf(project.brand);
+    return { ...a, look: { ...a.look, name: a.look.name || (project.is_default ? '' : project.name) } };
+  });
   const [saving, setSaving] = useState(false);
-  const set = (patch: Partial<Brand>) => setBrand({ ...brand, ...patch });
+  const { logos, colors, look } = assets;
   const example = useMemo(() => {
     const s = starters.find((x) => x.name === 'Order confirmation')!;
-    return fillVariables(render(s.design, brand, s.subject).html, s.sample);
-  }, [brand]);
+    return fillVariables(render(s.design, look, s.subject).html, s.sample);
+  }, [look]);
+
+  const setLogo = (i: number, patch: Partial<BrandAssets['logos'][number]>) => {
+    const next = { ...logos[i], ...patch };
+    // The first logo is used right away, and stays chosen while its address is typed.
+    const follow = look.logo === logos[i].url;
+    setAssets({ ...assets, logos: logos.with(i, next), look: follow ? { ...look, logo: next.url } : look });
+  };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     e.stopPropagation(); // this form can be opened from inside another one
     setSaving(true);
-    let changed = 0;
-    const ok = await act(async () => { changed = await saveBrand(project, brand); }, 'The look was not saved everywhere');
-    if (ok) await act(async () => undefined, '', changed === 0 ? 'Look saved' : `Look saved, and ${changed} ${changed === 1 ? 'template' : 'templates'} updated`);
+    const clean = assetsOf(assets);
+    const ok = await act(() => saveAssets(project, clean), 'The brand assets were not saved', 'Brand assets saved');
     setSaving(false);
-    if (ok) onSaved?.();
+    if (ok) onSaved?.(clean.look);
   };
 
   return (
-    <form onSubmit={save} className="grid gap-8 md:grid-cols-[19rem_1fr]">
-      <div className="space-y-4">
-        <TextField label="Name" placeholder={project.name} hint="Shown when there is no logo, or it's blocked." maxLength={100} value={brand.name} onChange={(e) => set({ name: e.target.value })} />
-        <TextField label="Web address of your logo" type="url" placeholder="https://" value={brand.logo} onChange={(e) => set({ logo: e.target.value.trim() })} hint="A PNG or JPG. Many mail apps don't show SVG." />
-        {brand.logo && <Slider label="Logo width" unit=" px" min={40} max={300} step={10} value={brand.logoWidth} onChange={(e) => set({ logoWidth: Number(e.target.value) })} />}
-        <div className="grid grid-cols-2 gap-3">
-          <Color label="Buttons and links" value={brand.accent} onChange={(accent) => set({ accent })} />
-          <Color label="Text" value={brand.text} onChange={(text) => set({ text })} />
-          <Color label="Behind the text" value={brand.card} onChange={(card) => set({ card })} />
-          <Color label="Around the email" value={brand.background} onChange={(background) => set({ background })} />
-        </div>
-        <SelectField label="Font" hint="Only fonts that every mail app has." value={brand.font} onChange={(e) => set({ font: e.target.value as Brand['font'] })}>
-          {Object.entries(fonts).map(([key, f]) => <option key={key} value={key}>{f.name}</option>)}
-        </SelectField>
-        <div><p className="mb-1.5 text-sm font-medium">Corners</p><Segmented label="Corners" value={brand.corners} options={[{ value: 'round', label: 'Round' }, { value: 'square', label: 'Square' }]} onChange={(corners) => set({ corners })} /></div>
-        <Button type="submit" disabled={saving}>{saving ? 'Saving' : 'Save the look'}</Button>
+    <form onSubmit={save} className="grid gap-8 md:grid-cols-[21rem_minmax(0,1fr)]">
+      <div className="space-y-8">
+        <fieldset>
+          <legend className="mb-1 font-semibold">Logos</legend>
+          <p className="mb-3 text-sm text-muted-foreground">The web address of a PNG or JPG. Many mail apps don&apos;t show SVG.</p>
+          <div className="space-y-2">
+            {logos.map((l, i) => (
+              <div key={i} className="flex gap-1.5">
+                <Input aria-label={`Name of logo ${i + 1}`} placeholder="Name" maxLength={60} className="w-24 shrink-0 px-2.5" value={l.name} onChange={(e) => setLogo(i, { name: e.target.value })} />
+                <Input type="url" required aria-label={`Web address of logo ${i + 1}`} placeholder="https://" className="min-w-0 flex-1 px-2.5" value={l.url} onChange={(e) => setLogo(i, { url: e.target.value.trim() })} />
+                <Remove label={`Remove logo ${i + 1}`} run={() => setAssets({ ...assets, logos: logos.toSpliced(i, 1), look: look.logo === l.url ? { ...look, logo: '' } : look })} />
+              </div>
+            ))}
+            {logos.length < 10 && <Button type="button" variant="outline" size="sm" onClick={() => setAssets({ ...assets, logos: [...logos, { name: '', url: '' }] })}><Plus aria-hidden />Add a logo</Button>}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-1 font-semibold">Colors</legend>
+          <p className="mb-3 text-sm text-muted-foreground">Offered wherever you pick a color in the editor.</p>
+          <div className="space-y-2">
+            {colors.map((c, i) => {
+              const set = (patch: Partial<typeof c>) => setAssets({ ...assets, colors: colors.with(i, { ...c, ...patch }) });
+              return (
+                <div key={i} className="flex gap-1.5">
+                  <Input aria-label={`Name of color ${i + 1}`} placeholder="Name" maxLength={60} className="min-w-0 flex-1 px-2.5" value={c.name} onChange={(e) => set({ name: e.target.value })} />
+                  <div className="w-36"><Color hideLabel label={`Color ${i + 1}`} value={c.value} onChange={(value) => set({ value })} /></div>
+                  <Remove label={`Remove color ${i + 1}`} run={() => setAssets({ ...assets, colors: colors.toSpliced(i, 1) })} />
+                </div>
+              );
+            })}
+            {colors.length < 20 && <Button type="button" variant="outline" size="sm" onClick={() => setAssets({ ...assets, colors: [...colors, { name: '', value: '#0a6b45' }] })}><Plus aria-hidden />Add a color</Button>}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-3 font-semibold">New templates start with</legend>
+          <div className="space-y-4"><LookFields look={look} assets={assets} onChange={(next) => setAssets({ ...assets, look: next })} /></div>
+        </fieldset>
+        <div className="flex flex-wrap gap-2"><Button type="submit" disabled={saving}>{saving ? 'Saving' : 'Save brand assets'}</Button>{children}</div>
       </div>
-      <iframe title="Example email with this look" sandbox="" srcDoc={example} className="h-[44rem] w-full rounded-xl border bg-white max-md:h-[32rem]" />
+      <iframe title="Example of a new template" sandbox="" srcDoc={example} className="h-[46rem] w-full rounded-xl border bg-white max-md:h-[32rem] md:sticky md:top-6" />
     </form>
   );
 }

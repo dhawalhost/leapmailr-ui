@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, Redo2, Undo2 } from 'lucide-react';
-import { BrandForm } from '@/components/email/brand-form';
+import { BrandForm, saveAssets } from '@/components/email/brand-form';
 import { Findings, type Output, PreviewFrame, problemText, TestDialog, usePreview } from '@/components/email/preview';
 import { LineField } from '@/components/email/rich-text';
 import { SampleFields } from '@/components/email/sample-fields';
@@ -16,9 +16,9 @@ import { Loading, Segmented } from '@/components/page';
 import { RowMenu } from '@/components/row-menu';
 import { Button } from '@/components/ui/button';
 import { useAction } from '@/hooks/use-action';
-import { api, templateAPI } from '@/lib/api';
+import { api, projectAPI, templateAPI } from '@/lib/api';
 import { check } from '@/lib/email/checks';
-import { blankDesign, brandOf, type Design, readDesign } from '@/lib/email/design';
+import { assetsOf, blankDesign, defaultBrand, type Design, readDesign } from '@/lib/email/design';
 import { render } from '@/lib/email/render';
 import { useProjectStore } from '@/lib/store';
 import { needsOf, type Template, type Values, withPlaceholders } from '@/lib/template-variables';
@@ -65,18 +65,20 @@ export function TemplateEditor({ initial, html = false }: { initial: Partial<Tem
   const projects = useProjectStore((s) => s.projects);
   const current = useProjectStore((s) => s.currentProject);
   const project = projects.find((p) => p.id === initial.project_id) ?? current;
-  const brand = useMemo(() => brandOf(project?.brand), [project?.brand]);
+  const assets = useMemo(() => assetsOf(project?.brand), [project?.brand]);
 
   const [draft, setDraft] = useState<Draft>(() => {
     const d = draftOf(initial);
-    return d.design || d.html || d.text || html ? d : { ...d, design: blankDesign() };
+    const start = d.design || d.html || d.text || html ? d : { ...d, design: blankDesign() };
+    // A new template takes a copy of the brand assets, unless it copies one with a look of its own.
+    return start.design && !start.design.look ? { ...start, design: { ...start.design, look: initial.id ? defaultBrand : assets.look } } : start;
   });
   const [saved, setSaved] = useState(() => JSON.stringify(draft));
   const [past, setPast] = useState<Design[]>([]);
   const [future, setFuture] = useState<Design[]>([]);
   const [tab, setTab] = useState<Tab>('edit');
   const [versions, setVersions] = useState<Version[]>([]);
-  const [open, setOpen] = useState<'test' | 'versions' | 'look' | null>(null);
+  const [open, setOpen] = useState<'test' | 'versions' | 'brand' | null>(() => (!initial.id && draft.design && project && !project.brand ? 'brand' : null));
   const [question, setQuestion] = useState<Question | null>(null);
   const [saving, setSaving] = useState(false);
   const key = `template-draft:${initial.id ?? 'new'}`;
@@ -86,6 +88,7 @@ export function TemplateEditor({ initial, html = false }: { initial: Partial<Tem
 
   const dirty = JSON.stringify(draft) !== saved;
   const { design } = draft;
+  const brand = design?.look ?? defaultBrand;
   const output: Output = useMemo(() => {
     if (!design) return { subject: draft.subject, html_content: draft.html, text_content: draft.text };
     const made = render(design, brand, draft.subject);
@@ -196,6 +199,18 @@ export function TemplateEditor({ initial, html = false }: { initial: Partial<Tem
     }
   };
 
+  // Brand assets may have been changed in another tab.
+  useEffect(() => {
+    const refresh = () => { projectAPI.list().then((res) => useProjectStore.getState().setProjects(res.data)).catch(() => undefined); };
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, []);
+
+  const skipBrand = () => {
+    setOpen(null);
+    if (project) saveAssets(project, {}).catch(() => undefined); // asked again next time, at worst
+  };
+
   // ---- keyboard ----
 
   const keys = useRef({ save, undo, redo });
@@ -217,7 +232,6 @@ export function TemplateEditor({ initial, html = false }: { initial: Partial<Tem
   const more = [
     ...(phone ? [{ name: 'Send a test', run: () => setOpen('test') }] : []),
     ...(older.length ? [{ name: 'Earlier versions', run: () => setOpen('versions') }] : []),
-    { name: 'Logo, colors and font', run: () => setOpen('look') },
     ...(design ? [{ name: 'Edit as HTML', run: () => setQuestion({
       title: 'Edit this as HTML?', description: 'You get the HTML that the blocks made. After you save it, this template no longer has blocks. An earlier version with blocks can still be restored.', action: 'Edit as HTML', safe: true,
       run: () => { setDraft({ ...draft, design: null, html: output.html_content, text: output.text_content }); setTab('edit'); },
@@ -277,7 +291,7 @@ export function TemplateEditor({ initial, html = false }: { initial: Partial<Tem
       {tab === 'preview' ? (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"><PreviewFrame {...preview} />{side}</div>
       ) : design ? (
-        <VisualEditor design={design} brand={brand} names={names} onChange={setDesign} onLook={() => setOpen('look')} />
+        <VisualEditor design={design} brand={brand} assets={assets} names={names} onChange={setDesign} />
       ) : (
         <div className="space-y-3">
           <CodeEditor key={tab} label={tab === 'edit' ? 'HTML' : 'Plain text'} language={tab === 'edit' ? 'html' : 'text'}
@@ -290,8 +304,12 @@ export function TemplateEditor({ initial, html = false }: { initial: Partial<Tem
       )}
 
       {open === 'test' && <TestDialog output={output} data={data} projectID={project?.id} onClose={() => setOpen(null)} />}
-      {open === 'look' && project && (
-        <Modal extraWide title="Logo, colors and font" description={`Shared by every template with blocks in ${project.name}.`} onClose={() => setOpen(null)}><BrandForm project={project} onSaved={() => setOpen(null)} /></Modal>
+      {open === 'brand' && project && design && (
+        <Modal extraWide title="Add your brand first?" description={`New templates in ${project.name} will start with your logo, colors and font. Close this to skip. It stays in Settings.`} onClose={skipBrand}>
+          <BrandForm project={project} onSaved={(next) => { setDraft((d) => (d.design ? { ...d, design: { ...d.design, look: next } } : d)); setOpen(null); }}>
+            <Button type="button" variant="outline" onClick={skipBrand}>Skip</Button>
+          </BrandForm>
+        </Modal>
       )}
       {open === 'versions' && (
         <Modal title="Earlier versions" onClose={() => setOpen(null)}>

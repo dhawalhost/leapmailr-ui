@@ -4,12 +4,12 @@ import { BrandForm } from '@/components/email/brand-form';
 import { Loading, PageHeader } from '@/components/page';
 import { useProjectStore } from '@/lib/store';
 
-export default function LookPage() {
+export default function BrandPage() {
   const project = useProjectStore((s) => s.currentProject);
-  if (!project) return <Loading label="Loading the look" />;
+  if (!project) return <Loading label="Loading your brand assets" />;
   return (
     <>
-      <PageHeader title="Email look" description={`The logo, colors and font of every email you make with blocks in ${project.name}. Saving also updates the templates you already have.`} />
+      <PageHeader title="Brand assets" description={`New templates in ${project.name} start with these. Templates you already have keep their look until you change it in the editor.`} />
       <BrandForm key={project.id} project={project} />
     </>
   );
