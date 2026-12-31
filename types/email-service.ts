@@ -1,5 +1,6 @@
 export type EmailServiceProvider = 
   | 'smtp'
+  | 'gmail'
   | 'sendgrid'
   | 'mailgun'
   | 'ses'
@@ -142,6 +143,7 @@ export const PROVIDER_METADATA: Record<EmailServiceProvider, ProviderMetadata> =
       ]},
     ],
   },
+  gmail: { name: 'Connected with Google', description: '', color: '#4A90E2', icon: 'smtp', fields: [] },
   sendgrid: {
     name: 'SendGrid',
     description: 'Send emails using SendGrid API',

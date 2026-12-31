@@ -47,23 +47,25 @@ const sections: Section[] = [
   {
     title: 'Google user data',
     body: [
-      'Using Google with LeapMailr is optional. You can create an account with an email address and password instead. LeapMailr asks for Google data only when you choose one of the two features below, and only for what that feature needs.',
+      'Using Google with LeapMailr is optional. You can create an account with an email address and password instead. LeapMailr asks for Google data only when you choose one of the features below, and only for what that feature needs.',
       { heading: 'Google data we access' },
       [
         `Continue with Google (openid, email and profile permissions): your Google Account ID, your email address, whether Google has verified that address, your name and, for work accounts, your organization's domain. Google may also include your profile picture. We do not save the domain or the picture.`,
         'Google Drive backups (openid, email and drive.file permissions): the email address of the Google Account you connect, and only the files and folder that LeapMailr itself creates in that Drive. LeapMailr cannot see, open or change any other file in your Drive.',
+        'Sending with Gmail (openid, email, profile and gmail.send permissions): the email address and name of the Google Account you connect, and permission to send email from it. This permission does not let LeapMailr read, search or delete anything in your mailbox.',
       ],
       { heading: 'How we use Google data' },
       [
         'Your Google Account ID, email address and name are used to create your LeapMailr account, to recognize you when you sign in, and to link Google to an account you already have.',
         'The email address of a connected Drive is shown to you in Settings, so you can see which Google Account holds your backups.',
         'Drive access is used only to create the "LeapMailr backups" folder, save your backups there, list them, restore the one you pick, and delete backups older than the newest 14.',
+        'Gmail access is used only to send the emails that you, your code or your forms ask LeapMailr to send from that address.',
       ],
       'We do not use Google user data for anything else. We do not use it for advertising, for profiling, to decide on credit or lending, or to develop or train AI or machine learning models.',
       { heading: 'How we store and protect Google data' },
       [
         'Your name, email address and Google Account ID are stored in the LeapMailr database with the rest of your account.',
-        'If you connect Drive, we store the token that lets us save backups. It is encrypted with AES-256 before it is saved. We do not keep a token when you only sign in with Google.',
+        'If you connect Drive or Gmail, we store the token that lets us save backups or send. It is encrypted with AES-256 before it is saved. We do not keep a token when you only sign in with Google.',
         'We never see or store your Google password.',
         'Data travels between LeapMailr, Google and your browser over encrypted HTTPS connections.',
       ],
@@ -71,13 +73,13 @@ const sections: Section[] = [
       'We do not sell Google user data, and we do not give it to advertisers, data brokers or anyone else for their own use. It is handled only by the following:',
       [
         'Our hosting provider, which runs the server and database for us.',
-        'Google Drive, where we keep backup copies of the whole LeapMailr database in an account that only we control. These copies include the account details listed above, and the Drive token only in its encrypted form.',
+        'Google Drive, where we keep backup copies of the whole LeapMailr database in an account that only we control. These copies include the account details listed above, and the Drive and Gmail tokens only in their encrypted form.',
         'Authorities, if the law requires us to hand data over.',
       ],
       'No person at LeapMailr reads your Google user data unless you ask us to for support, it is needed to investigate abuse or a security problem, or the law requires it.',
       { heading: 'How long we keep Google data, and how to delete it' },
       [
-        'We keep your Google Account ID until you unlink Google, and the Drive token until you disconnect Drive. You can do both in Settings at any time. They are then deleted from our database, and we ask Google to cancel the Drive token.',
+        'We keep your Google Account ID until you unlink Google, the Drive token until you disconnect Drive, and the Gmail token until you delete Gmail under Providers. You can do this at any time. They are then deleted from our database, and we ask Google to cancel the access once you have disconnected both.',
         'Your name and email address stay with your LeapMailr account until you delete the account, which you can do in Settings.',
         'Deleted data can remain in our own database backups for up to 60 days.',
         'Backups saved in your Drive belong to you. They stay there until you delete them, or until LeapMailr replaces them with newer ones while Drive is connected.',
@@ -125,7 +127,7 @@ const sections: Section[] = [
   },
   {
     title: 'Security',
-    body: ['Connections use HTTPS. Provider logins and Google Drive tokens are encrypted, and passwords and secret API keys are stored only as hashes. No service can promise perfect security. If a breach affects your data, we will tell you.'],
+    body: ['Connections use HTTPS. Provider logins and Google tokens are encrypted, and passwords and secret API keys are stored only as hashes. No service can promise perfect security. If a breach affects your data, we will tell you.'],
   },
   {
     title: 'Your choices and rights',
@@ -145,7 +147,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy policy"
-      updated="30 December 2026"
+      updated="31 December 2026"
       intro="LeapMailr is a service for sending email from your apps and websites through the email providers you already use. This policy explains what data the service at leapmailr.dhawalhost.com collects, how we use, store and share it, and how you can delete it. LeapMailr is run by Dhawal Dyavanpalli. If someone else hosts their own copy of LeapMailr, their policy applies there instead."
       sections={sections}
     />
