@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { Alerts } from '@/components/alerts';
 import { Conversation } from '@/components/conversation';
+import { MessageFiles, type MessageFile } from '@/components/message-files';
 import { EmailStatus, shortTime } from '@/components/email-status';
 import { Confirm, type Question } from '@/components/modal';
 import { Empty, Filter, Loading, PageHeader, Pager, SearchBox, Segmented } from '@/components/page';
@@ -34,6 +35,7 @@ interface Message {
   replied_at: string | null;
   answered_at: string | null;
   created_at: string;
+  files?: MessageFile[];
   forwards?: { id: string; name: string; status: string; error: string }[];
 }
 
@@ -192,6 +194,7 @@ function Inbox() {
                       <span className="block truncate text-[15px] text-muted-foreground">{preview(m.fields)}</span>
                       <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
                         {m.form_name}
+                        {m.files && m.files.length > 0 && <span>{m.files.length === 1 ? '1 file' : `${m.files.length} files`}</span>}
                         {m.answered_at && m.answered_at > (m.replied_at ?? '') ? <span className="text-foreground">Answered you</span> : m.replied_at && <span>You replied</span>}
                         {failed && <span className="text-destructive">Not emailed to you</span>}
                         {m.forwards?.filter((f) => f.status === 'failed').map((f) => <span key={f.id} className="text-destructive">Not sent to {f.name}</span>)}
@@ -260,6 +263,7 @@ function Reader({ message: m, onBack, onChange, onDelete, onResend, onForward, o
             </dl>
           )}
         </div>
+        <MessageFiles message={m.id} files={m.files ?? []} />
         {!m.spam_at && <Conversation id={m.id} name={who(m)} email={m.email} owner={m.sent_to} version={m.answered_at ?? ''} onReplied={onReplied} />}
         <footer className="border-t px-5 py-4 text-[15px]">
           {reason ? (

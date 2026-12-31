@@ -223,6 +223,7 @@ export default function DocsPage() {
 
           <Guide id="web-forms" title="Forms on your site" side={<Code samples={form} />}>
             <p className={prose}>Create a form in the dashboard and use its key. The key is safe in a web page, because all it can do is send you a message through that form.</p>
+            <p className={prose}>To receive files, turn that on for the form and copy its HTML again. People can attach pictures, documents, audio and video, up to 10 MB in a message.</p>
             <p className={prose}>Every message is saved in your inbox before it is emailed to you. The hidden field stops simple bots, and you can add a CAPTCHA for the rest.</p>
           </Guide>
 

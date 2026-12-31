@@ -11,6 +11,18 @@ export const api = axios.create({
   withCredentials: true, // Important: Enable sending cookies with requests
 });
 
+/** An error answer to a download arrives as a blob, like the file would. */
+export async function readBlobError(error: unknown) {
+  if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+    try {
+      error.response.data = JSON.parse(await error.response.data.text());
+    } catch {
+      // The caller falls back to its own words.
+    }
+  }
+  return error;
+}
+
 export const getAPIErrorMessage = (error: unknown, fallback: string) =>
   axios.isAxiosError(error) ? error.response?.data?.error || fallback : error instanceof Error ? error.message : fallback;
 
@@ -184,6 +196,7 @@ export const inboxAPI = {
   change: (ids: string[], action: string) => api.patch('/submissions', { ids, action }),
   resend: (id: string) => api.post(`/submissions/${id}/send`),
   forward: (id: string) => api.post(`/submissions/${id}/forward`),
+  file: (id: string, file: string) => api.get(`/submissions/${id}/files/${file}`, { responseType: 'blob' }),
   replies: (id: string) => api.get(`/submissions/${id}/replies`),
   reply: (id: string, body: string) => api.post(`/submissions/${id}/replies`, { body }),
 };

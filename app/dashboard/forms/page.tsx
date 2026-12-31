@@ -26,18 +26,19 @@ interface Form {
   captcha_config_id?: string;
   allowed_domains: string[] | null;
   collect_contacts: boolean;
+  accept_files: boolean;
   is_active: boolean;
   submission_count: number;
   keep_days: number;
   destinations?: App[];
 }
 
-const blank = { id: '', name: '', to_email: '', template_id: '', captcha_config_id: '', domains: '', collect_contacts: false, is_active: true, keep_days: 365 };
+const blank = { id: '', name: '', to_email: '', template_id: '', captcha_config_id: '', domains: '', collect_contacts: false, accept_files: false, is_active: true, keep_days: 365 };
 type Draft = typeof blank;
 
-const snippet = (form: Form) => `<form action="${apiBaseURL}/f/${form.form_key}" method="post">
+const snippet = (form: Form) => `<form action="${apiBaseURL}/f/${form.form_key}" method="post"${form.accept_files ? ' enctype="multipart/form-data"' : ''}>
   <label>Email <input type="email" name="email" required></label>
-  <label>Message <textarea name="message" required></textarea></label>
+  <label>Message <textarea name="message" required></textarea></label>${form.accept_files ? '\n  <label>Files <input type="file" name="files" multiple></label>' : ''}
   <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
   <button>Send</button>
 </form>`;
@@ -80,6 +81,7 @@ export default function FormsPage() {
       captcha_config_id: draft.captcha_config_id || undefined,
       allowed_domains: draft.domains.split(/[\s,]+/).filter(Boolean),
       collect_contacts: draft.collect_contacts,
+      accept_files: draft.accept_files,
       is_active: draft.is_active,
       keep_days: draft.keep_days,
     };
@@ -99,7 +101,7 @@ export default function FormsPage() {
 
   const edit = (form: Form) => setDraft({
     id: form.id, name: form.name, to_email: form.to_email, template_id: form.template_id ?? '', captcha_config_id: form.captcha_config_id ?? '',
-    domains: (form.allowed_domains ?? []).join(', '), collect_contacts: form.collect_contacts, is_active: form.is_active, keep_days: form.keep_days,
+    domains: (form.allowed_domains ?? []).join(', '), collect_contacts: form.collect_contacts, accept_files: form.accept_files, is_active: form.is_active, keep_days: form.keep_days,
   });
 
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
@@ -169,6 +171,7 @@ export default function FormsPage() {
               {[...new Set([30, 90, 365, 0, draft.keep_days])].map((d) => <option key={d} value={d}>{d === 365 ? 'One year' : d === 0 ? 'Until I delete them' : `${d} days`}</option>)}
             </SelectField>
             <CheckField label="Save people as contacts" checked={draft.collect_contacts} onChange={(e) => set({ collect_contacts: e.target.checked })} />
+            <CheckField label="Let people attach files" hint="Up to 5 files and 10 MB in a message. Copy the HTML again after you turn this on." checked={draft.accept_files} onChange={(e) => set({ accept_files: e.target.checked })} />
             <CheckField label="Accept submissions" checked={draft.is_active} onChange={(e) => set({ is_active: e.target.checked })} />
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
